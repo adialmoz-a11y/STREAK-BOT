@@ -1,0 +1,331 @@
+<title>כרטיס גירוד מזל</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Secular+One&display=swap">
+<style>
+  /* Layout: one centered lottery ticket with a perforated stub; balance strip above, actions below. */
+  :root {
+    --bg: #eef1f6;
+    --fg: #1d2333;
+    --muted: #5d6680;
+    --ticket: #ffffff;
+    --ticket-edge: #d6dbe6;
+    --accent: #e0306b;
+    --gold: #d99a14;
+    --win: #1f9d62;
+    --cell: #f6f0ff;
+    --cell-line: #e2d6fb;
+    --font-display: "Secular One", "Rubik", system-ui, sans-serif;
+    --font-body: "Rubik", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121522; --fg: #eef0f7; --muted: #9aa2bd; --ticket: #1d2133; --ticket-edge: #2e3450;
+      --accent: #ff5c8f; --gold: #f2b93b; --win: #3fcf8a; --cell: #262a44; --cell-line: #383e62;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121522; --fg: #eef0f7; --muted: #9aa2bd; --ticket: #1d2133; --ticket-edge: #2e3450;
+    --accent: #ff5c8f; --gold: #f2b93b; --win: #3fcf8a; --cell: #262a44; --cell-line: #383e62;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 16px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 24px 40px;
+  }
+  .wrap { max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { font-family: var(--font-display); font-weight: 400; font-size: 1.9rem; margin: 0; text-wrap: balance; }
+  .balance {
+    display: flex; align-items: baseline; gap: 6px; padding: 6px 14px; border-radius: 999px;
+    background: var(--ticket); border: 1px solid var(--ticket-edge);
+    font-variant-numeric: tabular-nums;
+  }
+  .balance b { font-size: 1.25rem; color: var(--gold); }
+  .balance span { color: var(--muted); font-size: .85rem; }
+
+  .ticket {
+    background: var(--ticket);
+    border: 1px solid var(--ticket-edge);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(20, 25, 50, .12);
+  }
+  .ticket-top { padding: 16px 18px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .ticket-top .rule { font-size: .92rem; color: var(--muted); }
+  .serial { font-size: .75rem; color: var(--muted); letter-spacing: .08em; font-variant-numeric: tabular-nums; direction: ltr; }
+
+  .board { position: relative; margin: 0 18px; aspect-ratio: 1 / 1; max-width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cell {
+    background: var(--cell); border: 1px solid var(--cell-line); border-radius: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    transition: transform .25s, background .25s;
+  }
+  .cell .sym { font-size: clamp(2rem, 11vw, 3rem); line-height: 1; }
+  .cell .val { font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .cell.hit { background: color-mix(in srgb, var(--win) 22%, var(--cell)); border-color: var(--win); transform: scale(1.04); }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 12px; cursor: crosshair; }
+
+  .perf { margin: 18px 0 0; border-top: 2px dashed var(--ticket-edge); position: relative; }
+  .perf::before, .perf::after {
+    content: ""; position: absolute; top: -12px; width: 22px; height: 22px; border-radius: 50%; background: var(--bg);
+  }
+  .perf::before { right: -11px; } .perf::after { left: -11px; }
+  .stub { padding: 14px 18px 18px; min-height: 64px; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .msg { font-family: var(--font-display); font-size: 1.25rem; }
+  .msg.win { color: var(--win); }
+  .msg.lose { color: var(--muted); }
+  .msg small { display: block; font-family: var(--font-body); font-size: .85rem; color: var(--muted); margin-top: 2px; }
+  .progress { width: 100%; display: flex; flex-direction: column; gap: 6px; }
+  .bar { height: 8px; border-radius: 99px; background: var(--cell); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0%; background: var(--accent); transition: width .2s; }
+  .progress span { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  button {
+    font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 13px 18px; cursor: pointer; flex: 1 1 140px;
+  }
+  button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .primary { background: var(--accent); color: #fff; }
+  .secondary { background: var(--ticket); color: var(--fg); border: 1px solid var(--ticket-edge); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .paytable { font-size: .85rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; font-variant-numeric: tabular-nums; }
+  .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
+  @media (prefers-reduced-motion: reduce) { .cell, .bar i { transition: none; } }
+</style>
+
+<div class="wrap" dir="rtl">
+  <header>
+    <h1>כרטיס גירוד מזל</h1>
+    <div class="balance" aria-live="polite"><span>יתרה</span><b id="balance">100</b><span>מטבעות</span></div>
+  </header>
+
+  <section class="ticket" aria-label="כרטיס גירוד">
+    <div class="ticket-top">
+      <div class="rule">לחצו או גררו כדי לגרד. 3 סמלים זהים = זכייה!</div>
+      <div class="serial" id="serial">#000000</div>
+    </div>
+    <div class="board" id="board">
+      <div class="grid" id="grid"></div>
+      <canvas id="scratch" aria-label="שכבת גירוד: לחצו כדי לגרד"></canvas>
+    </div>
+    <div class="perf"></div>
+    <div class="stub" id="stub"></div>
+  </section>
+
+  <div class="actions">
+    <button class="primary" id="buy">כרטיס חדש (10 מטבעות)</button>
+    <button class="secondary" id="revealAll">גרד הכל</button>
+  </div>
+  <div class="paytable" id="paytable"></div>
+</div>
+<canvas class="confetti" id="confetti"></canvas>
+
+<script>
+(() => {
+  const SYMBOLS = [
+    { s: "🍒", prize: 20,  w: 30 },
+    { s: "🍋", prize: 30,  w: 25 },
+    { s: "🔔", prize: 50,  w: 18 },
+    { s: "⭐", prize: 100, w: 12 },
+    { s: "💎", prize: 250, w: 6 },
+    { s: "7️⃣", prize: 1000, w: 2 },
+  ];
+  const PRICE = 10, WIN_CHANCE = 0.35, BRUSH = 24, CELL_DONE = 0.45;
+
+  const $ = id => document.getElementById(id);
+  const grid = $("grid"), canvas = $("scratch"), ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const stub = $("stub"), balEl = $("balance"), buyBtn = $("buy"), revealBtn = $("revealAll");
+
+  let balance = 100;
+  try { const v = parseInt(localStorage.getItem("scratch-balance"), 10); if (!isNaN(v)) balance = v; } catch (e) {}
+  const save = () => { try { localStorage.setItem("scratch-balance", String(balance)); } catch (e) {} };
+
+  let card = null; // { cells:[symIndex], revealed:[bool], done:bool }
+  let dpr = 1, W = 0, H = 0;
+
+  $("paytable").innerHTML = SYMBOLS.map(x => `<span>${x.s}×3 = ${x.prize}</span>`).join("");
+
+  function pickWeighted(exclude = -1) {
+    const pool = SYMBOLS.map((x, i) => ({ i, w: i === exclude ? 0 : x.w }));
+    let r = Math.random() * pool.reduce((a, b) => a + b.w, 0);
+    for (const p of pool) { if ((r -= p.w) < 0) return p.i; }
+    return 0;
+  }
+
+  function makeCard() {
+    const cells = [];
+    const counts = new Array(SYMBOLS.length).fill(0);
+    let winner = -1;
+    if (Math.random() < WIN_CHANCE) { winner = pickWeighted(); for (let k = 0; k < 3; k++) cells.push(winner); counts[winner] = 3; }
+    while (cells.length < 9) {
+      const i = pickWeighted(winner);
+      if (counts[i] >= 2) continue; // never create an accidental triple
+      counts[i]++; cells.push(i);
+    }
+    for (let i = cells.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cells[i], cells[j]] = [cells[j], cells[i]]; }
+    return { cells, revealed: new Array(9).fill(false), done: false, winner };
+  }
+
+  function renderGrid() {
+    grid.innerHTML = card.cells.map(i => `<div class="cell"><div class="sym">${SYMBOLS[i].s}</div><div class="val">${SYMBOLS[i].prize}</div></div>`).join("");
+  }
+
+  function sizeCanvas() {
+    const r = canvas.getBoundingClientRect();
+    dpr = window.devicePixelRatio || 1; W = r.width; H = r.height;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function paintCoating() {
+    ctx.globalCompositeOperation = "source-over";
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, "#b9bfcc"); g.addColorStop(.45, "#e9ecf2"); g.addColorStop(.55, "#cfd4de"); g.addColorStop(1, "#9ea5b5");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // speckle texture
+    for (let k = 0; k < 900; k++) {
+      ctx.fillStyle = Math.random() < .5 ? "rgba(255,255,255,.35)" : "rgba(60,66,85,.18)";
+      ctx.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5);
+    }
+    // cell outlines on the coating
+    ctx.strokeStyle = "rgba(80,88,110,.25)"; ctx.lineWidth = 1;
+    for (let k = 1; k < 3; k++) {
+      ctx.beginPath(); ctx.moveTo(W * k / 3, 6); ctx.lineTo(W * k / 3, H - 6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(6, H * k / 3); ctx.lineTo(W - 6, H * k / 3); ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(60,66,85,.55)"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = `${Math.round(W / 11)}px "Secular One", Rubik, sans-serif`;
+    ctx.fillText("גרדו כאן!", W / 2, H / 2);
+  }
+
+  let last = null, scratching = false;
+  function scratchAt(x, y) {
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath();
+    if (last) { ctx.lineWidth = BRUSH * 2; ctx.lineCap = "round"; ctx.moveTo(last.x, last.y); ctx.lineTo(x, y); ctx.stroke(); }
+    ctx.arc(x, y, BRUSH, 0, Math.PI * 2); ctx.fill();
+    last = { x, y };
+  }
+
+  function cellCleared(c) {
+    const cw = canvas.width / 3, ch = canvas.height / 3;
+    const x0 = Math.floor((c % 3) * cw), y0 = Math.floor(Math.floor(c / 3) * ch);
+    const data = ctx.getImageData(x0, y0, Math.floor(cw), Math.floor(ch)).data;
+    let clear = 0, total = 0;
+    for (let i = 3; i < data.length; i += 4 * 16) { total++; if (data[i] < 40) clear++; }
+    return clear / total;
+  }
+
+  function checkProgress() {
+    if (!card || card.done) return;
+    for (let c = 0; c < 9; c++) if (!card.revealed[c] && cellCleared(c) >= CELL_DONE) card.revealed[c] = true;
+    const n = card.revealed.filter(Boolean).length;
+    if (n === 9) finish(); else showProgress(n);
+  }
+
+  function showProgress(n) {
+    stub.innerHTML = `<div class="progress"><div class="bar"><i style="width:${n / 9 * 100}%"></i></div><span>נחשפו ${n} מתוך 9 משבצות</span></div>`;
+  }
+
+  function finish() {
+    card.done = true;
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillRect(0, 0, W, H); // clear remaining coating
+    revealBtn.disabled = true;
+    if (card.winner >= 0) {
+      const sym = SYMBOLS[card.winner];
+      balance += sym.prize; save(); updateBalance();
+      [...grid.children].forEach((el, i) => { if (card.cells[i] === card.winner) el.classList.add("hit"); });
+      stub.innerHTML = `<div class="msg win">זכית ב-${sym.prize} מטבעות! ${sym.s}${sym.s}${sym.s}<small>הסכום נוסף ליתרה שלך</small></div>`;
+      confetti();
+    } else {
+      stub.innerHTML = `<div class="msg lose">לא הפעם…<small>אין 3 סמלים זהים. נסו כרטיס נוסף</small></div>`;
+    }
+    updateButtons();
+  }
+
+  function updateBalance() { balEl.textContent = balance; }
+  function updateButtons() {
+    const canBuy = balance >= PRICE && (!card || card.done);
+    buyBtn.disabled = !canBuy;
+    if (balance < PRICE && card && card.done) {
+      buyBtn.disabled = false; buyBtn.textContent = "התחל מחדש (100 מטבעות)";
+    } else buyBtn.textContent = `כרטיס חדש (${PRICE} מטבעות)`;
+  }
+
+  function newCard(paid) {
+    if (paid) { balance -= PRICE; save(); updateBalance(); }
+    card = makeCard();
+    $("serial").textContent = "#" + String(Math.floor(Math.random() * 1e6)).padStart(6, "0");
+    renderGrid(); sizeCanvas(); paintCoating(); showProgress(0);
+    revealBtn.disabled = false; updateButtons();
+  }
+
+  buyBtn.addEventListener("click", () => {
+    if (balance < PRICE) { balance = 100; save(); updateBalance(); newCard(false); return; }
+    newCard(true);
+  });
+  revealBtn.addEventListener("click", () => { if (card && !card.done) { card.revealed.fill(true); finish(); } });
+
+  const pos = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  canvas.addEventListener("pointerdown", e => {
+    if (!card || card.done) return;
+    scratching = true; last = null; canvas.setPointerCapture(e.pointerId);
+    const p = pos(e); scratchAt(p.x, p.y); checkProgress();
+  });
+  canvas.addEventListener("pointermove", e => {
+    if (!scratching || card.done) return;
+    const p = pos(e); scratchAt(p.x, p.y);
+  });
+  const stop = () => { if (scratching) { scratching = false; last = null; checkProgress(); } };
+  canvas.addEventListener("pointerup", stop);
+  canvas.addEventListener("pointercancel", stop);
+
+  // Keep the coating crisp on resize: repaint only if nothing was scratched yet.
+  let rt; window.addEventListener("resize", () => {
+    clearTimeout(rt); rt = setTimeout(() => {
+      if (!card) return;
+      const untouched = card.revealed.every(v => !v);
+      sizeCanvas();
+      if (card.done) return;
+      paintCoating();
+      if (!untouched) { // redraw cleared state for revealed cells
+        ctx.globalCompositeOperation = "destination-out";
+        card.revealed.forEach((v, c) => { if (v) ctx.fillRect((c % 3) * W / 3, Math.floor(c / 3) * H / 3, W / 3, H / 3); });
+      }
+    }, 150);
+  });
+
+  // Confetti burst
+  function confetti() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const cv = $("confetti"), c = cv.getContext("2d");
+    cv.width = innerWidth; cv.height = innerHeight;
+    const colors = ["#e0306b", "#f2b93b", "#3fcf8a", "#5b8cff", "#ff8a3d"];
+    const parts = Array.from({ length: 140 }, () => ({
+      x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - .5) * 14, vy: Math.random() * -12 - 4,
+      r: Math.random() * 6 + 3, col: colors[Math.floor(Math.random() * colors.length)], a: Math.random() * 6
+    }));
+    let t = 0;
+    (function frame() {
+      c.clearRect(0, 0, cv.width, cv.height);
+      parts.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; p.a += .2; c.fillStyle = p.col; c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * .6); c.restore(); });
+      if (++t < 140) requestAnimationFrame(frame); else c.clearRect(0, 0, cv.width, cv.height);
+    })();
+  }
+
+  updateBalance();
+  const start = () => newCard(false);
+  document.fonts && document.fonts.ready ? document.fonts.ready.then(start) : start();
+})();
+</script>
