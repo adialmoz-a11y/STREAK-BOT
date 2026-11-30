@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Secular+One&display=swap">
 <style>
-  /* Layout: HUD strip (itch meter, hearts, score) above one living-room scene; tap the scene to scratch. */
+  /* Layout: HUD strip, one living-room scene you tap to scratch, then the upgrade shop as a card grid. */
   :root {
     --bg: #f3efe6;
     --fg: #2a2320;
@@ -12,18 +12,19 @@
     --panel: #ffffff;
     --line: #e2d9cc;
     --accent: #e0503a;
+    --gold: #c98a0c;
     --ok: #2e9b62;
     --font-display: "Secular One", "Rubik", system-ui, sans-serif;
     --font-body: "Rubik", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #1b1816; --fg: #f1ebe4; --muted: #b0a398; --panel: #262120; --line: #3a3330; --accent: #ff6b52; --ok: #4fd08a;
+      --bg: #1b1816; --fg: #f1ebe4; --muted: #b0a398; --panel: #262120; --line: #3a3330; --accent: #ff6b52; --gold: #f2b93b; --ok: #4fd08a;
       color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #1b1816; --fg: #f1ebe4; --muted: #b0a398; --panel: #262120; --line: #3a3330; --accent: #ff6b52; --ok: #4fd08a;
+    --bg: #1b1816; --fg: #f1ebe4; --muted: #b0a398; --panel: #262120; --line: #3a3330; --accent: #ff6b52; --gold: #f2b93b; --ok: #4fd08a;
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
@@ -31,61 +32,99 @@
     background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px;
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));
-    padding-block: 20px 36px;
+    padding-block: 20px 40px;
   }
-  .wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .wrap { max-width: 620px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
   h1 { font-family: var(--font-display); font-weight: 400; font-size: 2rem; margin: 0; }
-  .sub { color: var(--muted); margin: 0; font-size: .95rem; }
+  .sub { color: var(--muted); margin: 2px 0 0; font-size: .95rem; }
+  .wallet { font-variant-numeric: tabular-nums; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-weight: 700; }
+  .wallet b { color: var(--gold); font-size: 1.2rem; }
+
   .hud { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
   .meter { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .meter label { font-size: .8rem; color: var(--muted); letter-spacing: .03em; }
+  .meter label { font-size: .8rem; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+  .combo { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
   .track { height: 12px; border-radius: 99px; background: var(--line); overflow: hidden; }
   .track i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #f5c542, var(--accent)); }
-  .hearts { font-size: 1.2rem; letter-spacing: 2px; white-space: nowrap; }
+  .hearts { font-size: 1.1rem; letter-spacing: 1px; white-space: nowrap; text-align: center; line-height: 1.3; }
+  .hearts small { display: block; font-size: .8rem; color: var(--muted); }
   .score { font-variant-numeric: tabular-nums; text-align: center; line-height: 1.1; }
   .score b { font-size: 1.4rem; display: block; }
   .score span { font-size: .75rem; color: var(--muted); }
 
   .stage { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
   .stage svg { display: block; width: 100%; height: auto; }
-  .alert { position: absolute; top: 10px; right: 10px; left: 10px; text-align: center; font-weight: 700; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.92); color: #8a2a1a; font-size: .95rem; }
-  .pop { position: absolute; font-family: var(--font-display); font-size: 1.4rem; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35); pointer-events: none; animation: rise .8s ease-out forwards; }
+  .alert { position: absolute; top: 10px; right: 10px; left: 10px; text-align: center; font-weight: 700; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.93); color: #8a2a1a; font-size: .95rem; pointer-events: none; }
+  .pop { position: absolute; font-family: var(--font-display); font-size: 1.3rem; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.4); pointer-events: none; animation: rise .8s ease-out forwards; white-space: nowrap; }
+  .pop.coin { color: #ffd34d; }
   @keyframes rise { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-50px); opacity: 0; } }
-  .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; background: rgba(30, 22, 18, .72); color: #fff; padding: 20px; }
+  .mosquito { position: absolute; font-size: 2rem; line-height: 1; cursor: crosshair; padding: 8px; transition: left .5s ease-in-out, top .5s ease-in-out; filter: drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
+  .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; background: rgba(30, 22, 18, .74); color: #fff; padding: 20px; }
   .overlay h2 { font-family: var(--font-display); font-weight: 400; font-size: 1.8rem; margin: 0; }
-  .overlay p { margin: 0; max-width: 34ch; line-height: 1.5; }
+  .overlay p { margin: 0; max-width: 36ch; line-height: 1.5; }
   button { font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 12px 22px; background: var(--accent); color: #fff; cursor: pointer; }
   button:focus-visible { outline: 3px solid #f5c542; outline-offset: 2px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  kbd { font-family: inherit; border: 1px solid rgba(255,255,255,.5); border-radius: 5px; padding: 0 5px; }
+
+  .shop-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  h2.shop-title { font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; margin: 6px 0 0; }
+  .shop-note { color: var(--muted); font-size: .85rem; }
+  .shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .up { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .up .name { font-weight: 700; display: flex; gap: 8px; align-items: center; }
+  .up .ico { font-size: 1.4rem; }
+  .up .desc { font-size: .84rem; color: var(--muted); line-height: 1.45; flex: 1; }
+  .pips { display: flex; gap: 4px; }
+  .pips i { width: 100%; height: 6px; border-radius: 3px; background: var(--line); }
+  .pips i.on { background: var(--ok); }
+  .up button { padding: 9px 12px; font-size: .9rem; background: var(--gold); }
+  .up button.maxed { background: var(--ok); }
   .help { color: var(--muted); font-size: .88rem; line-height: 1.6; margin: 0; }
-  kbd { font-family: inherit; border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; background: var(--panel); }
+  .reset { background: transparent; color: var(--muted); border: 1px solid var(--line); padding: 8px 14px; font-size: .85rem; align-self: flex-start; }
 
   #armScratch { display: none; }
   .scratching #armRest { display: none; }
   .scratching #armScratch { display: inline; }
   .scratching #hand { animation: jiggle .09s linear infinite alternate; }
   @keyframes jiggle { from { transform: translate(-3px, 0); } to { transform: translate(3px, 1px); } }
+  #stick { display: none; transform-origin: 330px 150px; }
+  .has-stick #stick { display: inline; }
+  .auto-on #stick { animation: saw .25s ease-in-out infinite alternate; }
+  @keyframes saw { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
   #door { transform-origin: 30px 0; transition: transform .35s; }
   .door-open #door { transform: scaleX(.15); }
   #mom { opacity: 0; transition: opacity .2s; }
   .mom-in #mom { opacity: 1; }
-  @media (prefers-reduced-motion: reduce) { .scratching #hand, .pop { animation: none; } #door, #mom { transition: none; } }
+  #fanBlades { transform-origin: 360px 60px; }
+  .has-fan #fan { display: inline; }
+  #fan { display: none; }
+  .has-fan #fanBlades { animation: spin .4s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .scratching #hand, .pop, .auto-on #stick, .has-fan #fanBlades { animation: none; } #door, #mom, .mosquito { transition: none; } }
 </style>
 
 <div class="wrap" dir="rtl">
-  <div>
-    <h1>גרבוץ על הספה</h1>
-    <p class="sub">מגרד לו. תעזרו לו לגרבץ, אבל לא כשאמא בחדר.</p>
+  <div class="top">
+    <div>
+      <h1>גרבוץ על הספה</h1>
+      <p class="sub">מגרד לו. תעזרו לו לגרבץ, אבל לא כשאמא בחדר.</p>
+    </div>
+    <div class="wallet" aria-live="polite">🪙 <b id="coins">0</b></div>
   </div>
 
   <div class="hud">
-    <div class="meter"><label for="itchBar">מד גירוד</label><div class="track" id="itchBar"><i id="itchFill"></i></div></div>
-    <div class="hearts" id="hearts" aria-label="חיים">❤️❤️❤️</div>
-    <div class="score"><b id="score">0</b><span>שיא: <span id="best">0</span></span></div>
+    <div class="meter">
+      <label for="itchBar"><span>מד גירוד</span><span class="combo" id="combo"></span></label>
+      <div class="track" id="itchBar"><i id="itchFill"></i></div>
+    </div>
+    <div class="hearts"><span id="mood">😌</span><small id="cps"></small></div>
+    <div class="score"><b id="score">0</b><span>גרבוצים</span></div>
   </div>
 
   <div class="stage" id="stage" role="button" tabindex="0" aria-label="לחצו כדי לגרבץ">
     <svg viewBox="0 0 400 300" aria-hidden="true">
-      <!-- room -->
       <rect width="400" height="300" fill="#e9d8b8"/>
       <rect y="232" width="400" height="68" fill="#a8774f"/>
       <rect y="228" width="400" height="6" fill="#8b5f3c"/>
@@ -102,9 +141,17 @@
       </g>
       <g transform="translate(22 70)"><rect id="door" width="66" height="160" fill="#c98f5a" stroke="#8b5f3c" stroke-width="3"/></g>
       <circle cx="80" cy="155" r="3" fill="#6d4a2c"/>
-      <!-- lamp & picture -->
+      <!-- picture -->
       <rect x="150" y="40" width="70" height="50" fill="#fff6e0" stroke="#8b5f3c" stroke-width="4"/>
       <path d="M158 82 l15 -22 l12 14 l10 -10 l18 18z" fill="#7fb37a"/>
+      <!-- fan (upgrade) -->
+      <g id="fan">
+        <rect x="357" y="60" width="6" height="60" fill="#777"/>
+        <ellipse cx="360" cy="122" rx="18" ry="5" fill="#666"/>
+        <circle cx="360" cy="60" r="22" fill="none" stroke="#888" stroke-width="3"/>
+        <g id="fanBlades" fill="#9fc6e6"><ellipse cx="360" cy="48" rx="6" ry="12"/><ellipse cx="372" cy="60" rx="12" ry="6"/><ellipse cx="360" cy="72" rx="6" ry="12"/><ellipse cx="348" cy="60" rx="12" ry="6"/></g>
+        <circle cx="360" cy="60" r="4" fill="#555"/>
+      </g>
       <!-- couch -->
       <rect x="130" y="130" width="250" height="70" rx="18" fill="#4f7bb0"/>
       <rect x="120" y="170" width="270" height="62" rx="14" fill="#3f6698"/>
@@ -117,23 +164,25 @@
         <ellipse cx="244" cy="270" rx="16" ry="7" fill="#2b2b2b"/>
         <ellipse cx="284" cy="270" rx="16" ry="7" fill="#2b2b2b"/>
         <path d="M232 112 q32 -14 64 0 l6 82 h-76z" fill="#f7f7f2" stroke="#d9d6cc" stroke-width="2"/>
-        <rect x="228" y="186" width="72" height="34" rx="8" fill="#e55a8a"/>
+        <rect id="shorts" x="228" y="186" width="72" height="34" rx="8" fill="#e55a8a"/>
         <circle cx="244" cy="198" r="3" fill="#fff"/><circle cx="262" cy="208" r="3" fill="#fff"/><circle cx="282" cy="196" r="3" fill="#fff"/><circle cx="292" cy="210" r="3" fill="#fff"/>
-        <!-- itch waves -->
         <g id="itchWaves" stroke="#d93a2a" stroke-width="3" fill="none" stroke-linecap="round" opacity="0">
           <path d="M216 192 q-6 -6 0 -12 q6 -6 0 -12"/><path d="M312 192 q6 -6 0 -12 q-6 -6 0 -12"/><path d="M264 236 q-6 4 -12 0 q-6 -4 -12 0"/>
         </g>
-        <!-- left arm (viewer's right) holding remote -->
+        <!-- back-scratcher stick (upgrade) -->
+        <g id="stick"><path d="M330 150 l-30 52" stroke="#b07a3f" stroke-width="6" stroke-linecap="round"/><path d="M296 206 l-4 6 M300 208 l0 7 M304 206 l4 6" stroke="#b07a3f" stroke-width="3" stroke-linecap="round"/></g>
+        <!-- left arm with remote -->
         <path d="M292 122 q26 18 40 44" stroke="#f2c9a6" stroke-width="15" fill="none" stroke-linecap="round"/>
         <rect x="326" y="160" width="12" height="26" rx="3" fill="#222" transform="rotate(-20 332 173)"/>
         <!-- scratching arm -->
         <g id="armRest"><path d="M236 122 q-30 14 -54 40" stroke="#f2c9a6" stroke-width="15" fill="none" stroke-linecap="round"/><circle cx="180" cy="164" r="10" fill="#f2c9a6"/></g>
-        <g id="armScratch"><path d="M236 122 q-18 40 10 74" stroke="#f2c9a6" stroke-width="15" fill="none" stroke-linecap="round"/><g id="hand"><circle cx="252" cy="200" r="11" fill="#f2c9a6"/><path d="M246 206 l-2 8 M252 208 l0 8 M258 206 l2 8" stroke="#e0a982" stroke-width="3" stroke-linecap="round"/></g></g>
+        <g id="armScratch"><path d="M236 122 q-18 40 10 74" stroke="#f2c9a6" stroke-width="15" fill="none" stroke-linecap="round"/><g id="hand"><circle cx="252" cy="200" r="11" fill="#f2c9a6"/><path id="nails" d="M246 206 l-2 8 M252 208 l0 8 M258 206 l2 8" stroke="#e0a982" stroke-width="3" stroke-linecap="round"/></g></g>
         <!-- head -->
         <rect x="254" y="94" width="20" height="18" fill="#f2c9a6"/>
         <circle cx="264" cy="78" r="28" fill="#f2c9a6"/>
         <path d="M238 70 q26 -34 52 0 q-6 -18 -26 -20 q-20 2 -26 20z" fill="#3b2a20"/>
         <ellipse cx="264" cy="92" rx="18" ry="10" fill="#c9a084" opacity=".35"/>
+        <g id="ears" fill="#7a5a4a" style="display:none"><path d="M236 70 l-14 -26 l20 14z"/><path d="M292 70 l14 -26 l-20 14z"/></g>
         <g id="eyesOpen"><circle cx="254" cy="78" r="3.2" fill="#222"/><circle cx="274" cy="78" r="3.2" fill="#222"/></g>
         <g id="eyesClosed" stroke="#222" stroke-width="2.5" fill="none" stroke-linecap="round" style="display:none"><path d="M249 79 q5 4 10 0"/><path d="M269 79 q5 4 10 0"/></g>
         <path id="mouthCalm" d="M256 92 q8 4 16 0" stroke="#222" stroke-width="2.5" fill="none" stroke-linecap="round"/>
@@ -145,12 +194,19 @@
     <div class="alert" id="alert" hidden></div>
     <div class="overlay" id="overlay">
       <h2>מגרד לו!</h2>
-      <p>לחצו על המסך (או <kbd>רווח</kbd>) כדי לגרבץ ולהוריד את מד הגירוד. כשאמא נכנסת לחדר, לא לגרבץ! אם המד מתמלא, הוא משתגע.</p>
+      <p>לחצו על המסך (או <kbd>רווח</kbd>) כדי לגרבץ. כל גרבוץ מביא מטבעות. אי אפשר להיפסל, המשחק לא נגמר. רק כשאמא בחדר, גרבוץ עולה לכם מטבעות!</p>
       <button id="startBtn">יאללה, מתחילים</button>
     </div>
   </div>
 
-  <p class="help">כל גרבוץ = נקודה, וכל שנייה ששורדים = נקודה. שומעים צעדים במסדרון? תעצרו, אמא בדרך. גרבוץ מול אמא עולה לכם לב.</p>
+  <div class="shop-head">
+    <h2 class="shop-title">חנות שדרוגים</h2>
+    <span class="shop-note" id="shopNote">אפשר לקנות בכל רגע. הכל נשמר.</span>
+  </div>
+  <div class="shop" id="shop"></div>
+
+  <p class="help">גרבוצים מהירים ברצף בונים קומבו (עד ×5 מטבעות). שומעים צעדים? תעצרו, כי אמא שתופסת אתכם לוקחת 10% מהמטבעות. כשמד הגירוד מלא הוא עצבני ומרוויח חצי. יתוש שלא תפסתם עוקץ ומקפיץ את הגירוד.</p>
+  <button class="reset" id="resetBtn">איפוס כל ההתקדמות</button>
 </div>
 
 <script>
@@ -159,26 +215,73 @@
   const stage = $("stage"), overlay = $("overlay"), alertEl = $("alert");
   const show = (id, on) => { $(id).style.display = on ? "" : "none"; };
 
-  let best = 0;
-  try { best = parseInt(localStorage.getItem("grabutz-best"), 10) || 0; } catch (e) {}
-  $("best").textContent = best;
+  const UPGRADES = [
+    { id: "nails",  ico: "💅", name: "ציפורניים ארוכות", max: 5, base: 15,  grow: 1.7, desc: l => `כל גרבוץ מוריד ${9 + 3 * l} גירוד` },
+    { id: "cream",  ico: "🧴", name: "קרם נגד גירוד",   max: 5, base: 25,  grow: 1.8, desc: l => `הגירוד עולה לאט יותר (‎-${l * 10}%)` },
+    { id: "mult",   ico: "👛", name: "ארנק שמן",        max: 5, base: 30,  grow: 1.9, desc: l => `מכפיל מטבעות ×${(1 + l * 0.5).toFixed(1)}` },
+    { id: "ears",   ico: "🦇", name: "אוזני עטלף",      max: 4, base: 20,  grow: 1.7, desc: l => `שומעים את אמא ${(1.1 + l * 0.5).toFixed(1)} שניות מראש` },
+    { id: "stick",  ico: "🪵", name: "מגרד-גב אוטומטי",  max: 5, base: 60,  grow: 1.8, desc: l => l ? `מגרד לבד ${l * 2.5} גירוד לשנייה, ונעצר כשאמא בחדר` : "מגרד לבד כשאמא לא בחדר" },
+    { id: "fan",    ico: "🌀", name: "מאוורר",           max: 3, base: 45,  grow: 2.0, desc: l => `כל ${Math.max(4, 10 - l * 2)} שניות מוריד 10 גירוד` },
+    { id: "snack",  ico: "🍿", name: "חטיפים",           max: 5, base: 70,  grow: 1.9, desc: l => `${l * 2} מטבעות לשנייה, בלי לעשות כלום` },
+    { id: "pillow", ico: "🛋️", name: "כרית הסוואה",      max: 3, base: 50,  grow: 1.9, desc: l => `${l * 25}% סיכוי שהכרית תסתיר אותך מאמא` },
+    { id: "swat",   ico: "🏸", name: "מחבט יתושים",      max: 3, base: 35,  grow: 1.9, desc: l => `יתוש שנתפס שווה ${5 + l * 10} מטבעות` },
+    { id: "gold",   ico: "🩲", name: "תחתוני זהב",       max: 1, base: 250, grow: 1,   desc: l => l ? "נוצצים! +25% מטבעות" : "תחתונים נוצצים ו-‎+25% מטבעות" },
+  ];
+  const cost = u => Math.round(u.base * Math.pow(u.grow, save.lv[u.id] || 0));
+  const L = id => save.lv[id] || 0;
+
+  let save = { coins: 0, total: 0, lv: {} };
+  try { const s = JSON.parse(localStorage.getItem("grabutz-save")); if (s && typeof s === "object") save = { coins: s.coins | 0, total: s.total | 0, lv: s.lv || {} }; } catch (e) {}
+  const persist = () => { try { localStorage.setItem("grabutz-save", JSON.stringify(save)); } catch (e) {} };
 
   let st = null, raf = 0, lastT = 0, scratchUntil = 0;
 
+  function applyLooks() {
+    stage.classList.toggle("has-stick", L("stick") > 0);
+    stage.classList.toggle("has-fan", L("fan") > 0);
+    show("ears", L("ears") > 0);
+    $("shorts").setAttribute("fill", L("gold") ? "#e8b923" : "#e55a8a");
+    $("nails").setAttribute("stroke-width", 3 + L("nails"));
+  }
+
+  function renderShop() {
+    $("coins").textContent = save.coins;
+    $("shop").innerHTML = UPGRADES.map(u => {
+      const l = L(u.id), maxed = l >= u.max, c = cost(u);
+      const pips = u.max > 1 ? `<div class="pips">${Array.from({ length: u.max }, (_, i) => `<i class="${i < l ? "on" : ""}"></i>`).join("")}</div>` : "";
+      return `<div class="up"><div class="name"><span class="ico">${u.ico}</span>${u.name}</div>
+        <div class="desc">${u.desc(maxed ? l : l + 1)}</div>${pips}
+        <button data-id="${u.id}" class="${maxed ? "maxed" : ""}" ${maxed || save.coins < c ? "disabled" : ""}>${maxed ? "מקסימום ✓" : `קנה · 🪙 ${c}`}</button></div>`;
+    }).join("");
+  }
+  $("shop").addEventListener("click", e => {
+    const b = e.target.closest("button[data-id]"); if (!b) return;
+    const u = UPGRADES.find(x => x.id === b.dataset.id);
+    const c = cost(u);
+    if (L(u.id) >= u.max || save.coins < c) return;
+    save.coins -= c; save.lv[u.id] = L(u.id) + 1; persist();
+    applyLooks(); renderShop();
+  });
+
   function reset() {
-    st = { itch: 30, lives: 3, score: 0, time: 0, running: true,
-           mom: "away", momTimer: 4 + Math.random() * 4, caughtCooldown: 0, survivedAcc: 0 };
-    stage.classList.remove("door-open", "mom-in", "scratching");
+    st = { itch: 30, score: 0, earned: 0, time: 0, running: true, snackAcc: 0, saveAcc: 0,
+           mom: "away", momTimer: 4 + Math.random() * 4, caught: 0, combo: 0, lastScratch: -9,
+           fanTimer: 0, mosqTimer: 6 + Math.random() * 6, mosq: null };
+    stage.classList.remove("door-open", "mom-in", "scratching", "auto-on");
     alertEl.hidden = true;
     renderHud();
   }
 
   function renderHud() {
     $("itchFill").style.width = Math.min(100, st.itch) + "%";
-    $("hearts").textContent = "❤️".repeat(st.lives) + "🤍".repeat(3 - st.lives);
-    $("score").textContent = Math.floor(st.score);
+    $("mood").textContent = st.itch >= 100 ? "😤" : st.itch >= 70 ? "😣" : st.itch >= 40 ? "😐" : "😌";
+    $("cps").textContent = st.itch >= 100 ? "עצבני: חצי מטבעות" : L("snack") ? `🍿 +${L("snack") * 2}/שנ׳` : "";
+    $("score").textContent = save.total || 0;
+    $("combo").textContent = st.combo >= 2 ? `קומבו ×${comboMult()}` : "";
     $("itchWaves").setAttribute("opacity", Math.max(0, (st.itch - 25) / 75).toFixed(2));
   }
+  const comboMult = () => Math.min(5, 1 + Math.floor(st.combo / 4));
+  const coinMult = () => (1 + L("mult") * 0.5) * (L("gold") ? 1.25 : 1) * (st && st.itch >= 100 ? 0.5 : 1);
 
   function face(now) {
     const scratching = now < scratchUntil;
@@ -190,11 +293,16 @@
     stage.classList.toggle("scratching", scratching);
   }
 
-  function pop(text, x, y) {
+  function pop(text, x, y, cls = "") {
     const el = document.createElement("div");
-    el.className = "pop"; el.textContent = text;
+    el.className = "pop " + cls; el.textContent = text;
     el.style.left = x + "px"; el.style.top = y + "px";
     stage.appendChild(el); setTimeout(() => el.remove(), 800);
+  }
+  function gain(n, x, y) {
+    const c = Math.max(1, Math.round(n * coinMult()));
+    save.coins += c; st.earned += c; $("coins").textContent = save.coins;
+    pop(`+${c}🪙`, x + 10, y + 28, "coin");
   }
 
   function scratch(ev) {
@@ -205,36 +313,73 @@
     const x = ev && ev.clientX ? ev.clientX - r.left - 20 : r.width * .55;
     const y = ev && ev.clientY ? ev.clientY - r.top - 20 : r.height * .55;
     if (st.mom === "in") {
-      if (st.caughtCooldown <= 0) {
-        st.lives--; st.caughtCooldown = 1.2;
-        alertEl.textContent = "אמא: \"נו באמת! מול כולם?!\"";
+      if (st.caught <= 0) {
+        st.caught = 1.2; st.combo = 0;
+        if (Math.random() < L("pillow") * 0.25) {
+          alertEl.textContent = "🛋️ הכרית הסתירה! אמא לא שמה לב";
+          pop("פיו!", x, y);
+        } else {
+          const fine = Math.max(1, Math.floor(save.coins * 0.1));
+          save.coins = Math.max(0, save.coins - fine); $("coins").textContent = save.coins; renderShop();
+          alertEl.textContent = `אמא: "נו באמת!" ולקחה ${fine} מטבעות`;
+          pop(`-${fine}🪙`, x, y);
+        }
         alertEl.hidden = false;
-        pop("נתפסת!", x, y);
-        if (st.lives <= 0) return gameOver("אמא תפסה אותך יותר מדי פעמים.");
       }
     } else {
-      st.itch = Math.max(0, st.itch - 9);
-      st.score += 1;
-      pop(["אחחח", "אהה", "וואו", "מממ", "יאא"][Math.floor(Math.random() * 5)], x, y);
+      st.combo = (st.time - st.lastScratch < 0.5) ? st.combo + 1 : 1;
+      st.lastScratch = st.time;
+      st.itch = Math.max(0, st.itch - (9 + 3 * L("nails")));
+      st.score += comboMult(); save.total = (save.total || 0) + 1;
+      pop(["אחחח", "אהה", "וואו", "מממ", "יאא", "שמיים"][Math.floor(Math.random() * 6)], x, y);
+      gain(comboMult(), x, y);
     }
     renderHud();
+  }
+
+  // Mosquito event
+  function spawnMosquito() {
+    const m = document.createElement("div");
+    m.className = "mosquito"; m.textContent = "🦟"; m.setAttribute("role", "button"); m.setAttribute("aria-label", "יתוש: לחצו כדי להרוג");
+    const place = () => { m.style.left = (8 + Math.random() * 75) + "%"; m.style.top = (15 + Math.random() * 60) + "%"; };
+    place(); stage.appendChild(m);
+    st.mosq = { el: m, life: 3.2, hop: 0.6, place };
+    m.addEventListener("pointerdown", e => {
+      e.stopPropagation();
+      if (!st.mosq) return;
+      const r = stage.getBoundingClientRect();
+      const x = e.clientX - r.left - 20, y = e.clientY - r.top - 20;
+      pop("שפּלאט!", x, y); gain(5 + L("swat") * 10, x, y);
+      st.score += 5; m.remove(); st.mosq = null; renderHud();
+    });
   }
 
   function tick(t) {
     const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
     if (!st.running) return;
-    st.time += dt;
-    st.score += dt;
-    st.caughtCooldown -= dt;
-    const rate = 7 + st.time * 0.35; // itch grows faster over time
+    st.time += dt; st.score += dt; st.caught -= dt;
+    if (st.time - st.lastScratch > 0.5) st.combo = 0;
+
+    const rate = (7 + st.time * 0.35) * (1 - L("cream") * 0.1);
     st.itch += rate * dt;
 
+    // back-scratcher
+    const autoOn = L("stick") > 0 && st.mom !== "in";
+    stage.classList.toggle("auto-on", autoOn);
+    if (autoOn) st.itch = Math.max(0, st.itch - L("stick") * 2.5 * dt);
+
+    // fan
+    if (L("fan")) {
+      st.fanTimer += dt;
+      if (st.fanTimer >= Math.max(4, 10 - L("fan") * 2)) { st.fanTimer = 0; st.itch = Math.max(0, st.itch - 10); const r = stage.getBoundingClientRect(); pop("רוח נעימה", r.width * .8, r.height * .25); }
+    }
+
+    // mom
     st.momTimer -= dt;
     if (st.momTimer <= 0) {
       if (st.mom === "away") {
-        st.mom = "coming"; st.momTimer = 1.1;
-        alertEl.textContent = "👣 צעדים במסדרון...";
-        alertEl.hidden = false;
+        st.mom = "coming"; st.momTimer = 1.1 + L("ears") * 0.5;
+        alertEl.textContent = "👣 צעדים במסדרון..."; alertEl.hidden = false;
       } else if (st.mom === "coming") {
         st.mom = "in"; st.momTimer = 1.8 + Math.random() * 1.8;
         stage.classList.add("door-open", "mom-in");
@@ -246,25 +391,29 @@
       }
     }
 
-    if (st.itch >= 100) { renderHud(); return gameOver("הגירוד ניצח. הוא קם מהספה וברח."); }
+    // mosquito
+    if (st.mosq) {
+      st.mosq.life -= dt; st.mosq.hop -= dt;
+      if (st.mosq.hop <= 0) { st.mosq.hop = 0.6; st.mosq.place(); }
+      if (st.mosq.life <= 0) {
+        st.mosq.el.remove(); st.mosq = null; st.itch += 25;
+        const r = stage.getBoundingClientRect(); pop("עקיצה! +25 גירוד", r.width * .45, r.height * .5);
+      }
+    } else {
+      st.mosqTimer -= dt;
+      if (st.mosqTimer <= 0) { st.mosqTimer = 7 + Math.random() * 8; spawnMosquito(); }
+    }
+
+    st.itch = Math.min(100, st.itch);
+    if (L("snack")) { st.snackAcc += dt; if (st.snackAcc >= 1) { st.snackAcc -= 1; save.coins += L("snack") * 2; $("coins").textContent = save.coins; } }
+    st.saveAcc += dt; if (st.saveAcc >= 1) { st.saveAcc = 0; persist(); renderShop(); }
     face(t); renderHud();
     raf = requestAnimationFrame(tick);
   }
 
-  function gameOver(reason) {
-    st.running = false; cancelAnimationFrame(raf);
-    stage.classList.remove("scratching");
-    const s = Math.floor(st.score);
-    const isBest = s > best;
-    if (isBest) { best = s; try { localStorage.setItem("grabutz-best", String(best)); } catch (e) {} $("best").textContent = best; }
-    overlay.innerHTML = `<h2>נגמר המשחק</h2><p>${reason}<br>ניקוד: <b>${s}</b>${isBest ? " (שיא חדש!)" : ""}</p><button id="startBtn">עוד סיבוב</button>`;
-    overlay.hidden = false;
-    $("startBtn").addEventListener("click", start);
-  }
-
   function start(e) {
     if (e) e.stopPropagation();
-    overlay.hidden = true; reset();
+    overlay.hidden = true; reset(); renderShop();
     lastT = performance.now(); raf = requestAnimationFrame(tick);
     stage.focus({ preventScroll: true });
   }
@@ -274,11 +423,21 @@
   stage.addEventListener("keydown", e => {
     if (e.code === "Space" || e.key === "Enter") {
       e.preventDefault();
-      if (!st || !st.running) { if (!overlay.hidden) start(); } else scratch();
+      if (!st || !st.running) start(); else scratch();
     }
   });
 
+  // Reset with an in-page confirm step (dialogs are blocked in the viewer)
+  const resetBtn = $("resetBtn"); let armed = false, armT;
+  resetBtn.addEventListener("click", () => {
+    if (!armed) { armed = true; resetBtn.textContent = "בטוח? לחצו שוב כדי למחוק הכל"; armT = setTimeout(() => { armed = false; resetBtn.textContent = "איפוס כל ההתקדמות"; }, 3000); return; }
+    clearTimeout(armT); armed = false; resetBtn.textContent = "איפוס כל ההתקדמות";
+    save = { coins: 0, total: 0, lv: {} }; persist(); applyLooks(); renderShop(); renderHud();
+  });
+
   // initial still frame
-  st = { itch: 45, lives: 3, score: 0, running: false }; renderHud(); face(0);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) persist(); else lastT = performance.now(); });
+  st = { itch: 45, score: 0, combo: 0, running: false };
+  applyLooks(); renderHud(); face(0); renderShop();
 })();
 </script>
