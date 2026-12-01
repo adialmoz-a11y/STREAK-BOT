@@ -1,9 +1,8 @@
 <title>אליפות הגירוד</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Secular+One&family=Rubik:wght@400;500;700;900&display=swap">
 <style>
-/* Layout: one couch-shaped stage (timer + button) on top, live couch + hall of fame below in two columns that stack on phones. */
+/* Layout: a 3D living-room stage with HUD on top, controls under it, then live couch + hall of fame in two columns that stack on phones. */
 :root{
   --bg:#eef1ec; --surface:#ffffff; --ink:#1d2a2b; --muted:#5d6b69;
   --couch:#1f5d5a; --couch-2:#2b7a75; --cushion:#e8b64a; --danger:#c8413b; --line:#d5dbd4;
@@ -17,44 +16,42 @@
   --bg:#111819; --surface:#1a2425; --ink:#e7eeec; --muted:#93a3a0;
   --couch:#2a7c77; --couch-2:#36958f; --cushion:#f0c25c; --danger:#ef6a62; --line:#2b3839; color-scheme:dark}
 *{box-sizing:border-box}
-html,body{min-height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
-body.playing{cursor:none;user-select:none;-webkit-user-select:none;overflow:hidden;touch-action:none}
-.wrap{max-width:980px;margin:0 auto;display:grid;gap:20px}
+.wrap{max-width:980px;margin:0 auto;display:grid;gap:18px}
 header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px}
-h1{font-family:var(--display);font-weight:400;font-size:clamp(28px,6vw,44px);margin:0;line-height:1.1;text-wrap:balance}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(28px,6vw,44px);margin:0;line-height:1.1}
 .tag{color:var(--muted);font-size:15px;margin:0}
 
-/* the couch */
-.stage{position:relative;background:var(--couch);color:#f6f3ea;border-radius:28px 28px 14px 14px;
-  padding:28px 20px 34px;display:grid;gap:14px;justify-items:center;text-align:center;overflow:hidden}
-.stage::after{content:"";position:absolute;inset:auto 0 0 0;height:14px;background:var(--couch-2)}
-.status{font-family:var(--display);font-size:clamp(18px,4vw,24px);min-height:1.5em;margin:0;text-wrap:balance}
-.timer{font-family:var(--body);font-weight:900;font-variant-numeric:tabular-nums;font-size:clamp(56px,16vw,120px);
-  line-height:1;letter-spacing:-.02em;direction:ltr}
-.timer small{font-size:.4em;font-weight:500;opacity:.75}
-.rank{display:inline-block;background:var(--cushion);color:#2a2410;font-weight:700;border-radius:999px;padding:4px 14px;font-size:15px}
-.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
-input#nick{font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:2px solid transparent;
-  background:#f6f3ea;color:#1d2a2b;width:min(260px,100%)}
-input#nick:focus-visible{outline:3px solid var(--cushion);outline-offset:2px}
-button{font:inherit;cursor:pointer}
-.go{font-family:var(--display);font-size:22px;background:var(--cushion);color:#2a2410;border:0;border-radius:16px;
-  padding:14px 30px;box-shadow:0 5px 0 #a87d1e;transition:transform .08s}
-.go:active{transform:translateY(3px);box-shadow:0 2px 0 #a87d1e}
-.go:focus-visible{outline:3px solid #f6f3ea;outline-offset:3px}
-.go:disabled{opacity:.55;cursor:not-allowed}
-.rules{font-size:14px;opacity:.85;max-width:52ch;margin:0}
-.lure{position:absolute;z-index:5;background:var(--danger);color:#fff;border:0;border-radius:12px;padding:10px 16px;
-  font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3);pointer-events:none;animation:pop .25s ease-out}
-.lure.fly{left:auto}
-@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
-.stage.out{background:var(--danger)}
-.stage.idle .timer{animation:breathe 4s ease-in-out infinite}
-@keyframes breathe{50%{opacity:.82}}
+.stage{position:relative;border-radius:22px;overflow:hidden;background:#3b4f63;
+  aspect-ratio:4/3;max-height:560px;width:100%;max-width:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer}
+.stage canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;inset:0;pointer-events:none;display:grid;grid-template-rows:auto 1fr auto;padding:14px 16px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.45)}
+.hud-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.count{font-weight:900;font-size:clamp(44px,11vw,84px);line-height:1;font-variant-numeric:tabular-nums}
+.count small{display:block;font-size:14px;font-weight:500;opacity:.9;letter-spacing:.02em}
+.clock{font-weight:700;font-size:clamp(22px,5vw,34px);font-variant-numeric:tabular-nums;direction:ltr}
+.center{display:grid;place-items:end center;text-align:center;padding-bottom:10px}
+.big{font-family:var(--display);font-size:clamp(22px,5.5vw,40px);line-height:1.15;max-width:18ch;text-wrap:balance}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--cushion);transform-origin:right;transition:transform .1s linear}
+.pop{position:absolute;pointer-events:none;font-weight:900;color:var(--cushion);font-size:22px;text-shadow:0 2px 4px rgba(0,0,0,.5);
+  animation:rise .7s ease-out forwards}
+@keyframes rise{to{transform:translateY(-60px) scale(1.3);opacity:0}}
+.fallback{position:absolute;inset:0;display:grid;place-items:center;color:#fff;padding:20px;text-align:center}
 
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+input#nick{font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);
+  background:var(--surface);color:var(--ink);width:min(240px,100%)}
+input#nick:focus-visible{outline:3px solid var(--cushion);outline-offset:2px}
+.go{font-family:var(--display);font-size:22px;background:var(--cushion);color:#2a2410;border:0;border-radius:16px;
+  padding:12px 30px;box-shadow:0 5px 0 #a87d1e;cursor:pointer;transition:transform .08s}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #a87d1e}
+.go:focus-visible{outline:3px solid var(--couch-2);outline-offset:3px}
+.go:disabled{opacity:.5;cursor:not-allowed}
+.rules{font-size:14px;color:var(--muted);text-align:center;margin:0}
+
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 @media (max-width:720px){.cols{grid-template-columns:1fr}}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}
 .panel h2{font-family:var(--display);font-weight:400;font-size:21px;margin:0 0 4px}
@@ -65,224 +62,335 @@ ol,ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .li .n{color:var(--muted);font-variant-numeric:tabular-nums;font-weight:700;text-align:center}
 .li .who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .li .who em{font-style:normal;color:var(--muted);font-weight:400;font-size:13px;margin-inline-start:6px}
-.li .t{font-variant-numeric:tabular-nums;font-weight:700;direction:ltr}
+.li .t{font-variant-numeric:tabular-nums;font-weight:700}
 .li.me .who{color:var(--couch-2)}
-.li.gold .n{color:#b8860b}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--couch-2);display:inline-block;margin-inline-end:6px;animation:breathe 2s infinite}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--couch-2);display:inline-block;animation:blink 1s infinite}
 .dot.lobby{background:var(--line);animation:none}
+@keyframes blink{50%{opacity:.35}}
 .empty{color:var(--muted);font-size:14px;padding:10px 6px}
 .feed{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:14px;color:var(--muted);display:grid;gap:4px}
 .feed b{color:var(--ink)}
 .note{font-size:13px;color:var(--muted);text-align:center;margin:0}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.pop,.dot{animation:none!important}}
 </style>
 
 <div class="wrap" dir="rtl">
   <header>
-    <h1>אליפות הגירוד 🛋️</h1>
-    <p class="tag">מי יחזיק הכי הרבה זמן בלי לעשות כלום?</p>
+    <h1>אליפות הגירוד</h1>
+    <p class="tag">20 שניות. כמה פעמים תגרום לו להתגרד?</p>
   </header>
 
-  <section class="stage" id="stage" aria-live="polite">
-    <p class="status" id="status">שבו נוח. הניחו את הטלפון. אל תזוזו.</p>
-    <div class="timer" id="timer">0:00<small>.0</small></div>
-    <span class="rank" id="rank">מתחיל/ה</span>
-    <div class="row" id="controls">
-      <input id="nick" maxlength="20" placeholder="הכינוי שלך" autocomplete="off" aria-label="הכינוי שלך">
-      <button class="go" id="go">התחל לגרד</button>
+  <div class="stage" id="stage" aria-label="לחצו על המסך כדי שהדמות תתגרד">
+    <div class="hud" dir="rtl">
+      <div class="hud-top">
+        <div class="count" id="count">0<small>גירודים</small></div>
+        <div class="clock" id="clock">20.0</div>
+      </div>
+      <div class="center"><div class="big" id="big">לחצו עליו. הוא ממילא רוצה.</div></div>
+      <div class="bar"><i id="bar"></i></div>
     </div>
-    <p class="rules" id="rules">אחרי הספירה לאחור: כל תזוזת עכבר, נגיעה, מקש, גלילה או יציאה מהלשונית = פסילה. יקפצו לכם פיתויים. אל תיפלו בפח.</p>
-  </section>
+  </div>
+
+  <div class="controls">
+    <input id="nick" maxlength="20" placeholder="הכינוי שלך" autocomplete="off" aria-label="הכינוי שלך">
+    <button class="go" id="go">התחל סיבוב</button>
+  </div>
+  <p class="rules">לוחצים על המסך הכי מהר שאפשר. כל לחיצה = גירוד אחד. אפשר עם כמה אצבעות.</p>
 
   <div class="cols">
     <section class="panel">
       <h2>על הספה עכשיו</h2>
-      <p class="sub">מי מחובר כרגע ומי באמצע גירוד</p>
+      <p class="sub">מי מחובר כרגע ומי באמצע סיבוב</p>
       <ul id="live"><li class="empty">מתחבר לחדר…</li></ul>
       <div class="feed" id="feed" hidden></div>
     </section>
     <section class="panel">
       <h2>היכל התהילה</h2>
-      <p class="sub">השיא האישי של כל שחקן</p>
+      <p class="sub">השיא האישי של כל שחקן בסיבוב של 20 שניות</p>
       <ol id="board"><li class="empty">טוען את הטבלה…</li></ol>
     </section>
   </div>
-  <p class="note" id="note">שלחו את הקישור לחברים — כולם רואים את אותה טבלה בזמן אמת.</p>
+  <p class="note" id="note">שלחו את הקישור לחברים, וכולם יראו את אותה טבלה בזמן אמת.</p>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id);
-const stage=$("stage"), statusEl=$("status"), timerEl=$("timer"), rankEl=$("rank"),
-      goBtn=$("go"), nickIn=$("nick"), controls=$("controls"), rules=$("rules");
-
-const RANKS=[[0,"מתחיל/ה"],[10e3,"מגרד/ת חובב/ת"],[30e3,"בטטת כורסה"],[60e3,"מומחה/ית לכלום"],
-  [120e3,"אלוף/ת הספה"],[300e3,"נזיר/ת הגירוד"],[600e3,"אגדה חיה"],[1800e3,"פסל"]];
-const rankFor = ms => RANKS.filter(r=>ms>=r[0]).pop()[1];
-const LURES=["לחץ כאן ל-₪100","יש לך הודעה חדשה (1)","זבוב על המסך! 🪰","גרד כאן ↓","אמא מתקשרת 📞",
-  "בדוק מה קורה בקבוצה","ממש קצת, רק לגלול","הפתעה! לחץ","הפיצה הגיעה 🍕","נראה לך שאתה מסוגל?"];
-const TAUNTS=["הכי קשה זה לא לעשות כלום","נשימה עמוקה. בלי ידיים.","החברים שלך כבר התגרדו","אף אחד לא מסתכל… או שכן?",
-  "רק עוד קצת","שקט. מגרדים.","גירוד ברמה עולמית","אל תחשוב על העכבר"];
-const REASONS={move:"הזזת את העכבר",click:"נגעת",key:"לחצת על מקש",scroll:"גללת",leave:"ברחת מהלשונית"};
-
-const fmt = ms => { const s=Math.floor(ms/1000), h=Math.floor(s/3600), m=Math.floor(s/60)%60, sec=s%60;
-  const base = h ? `${h}:${String(m).padStart(2,"0")}:${String(sec).padStart(2,"0")}` : `${m}:${String(sec).padStart(2,"0")}`;
-  return {base, tenth:Math.floor(ms/100)%10, text:`${base}.${Math.floor(ms/100)%10}`}; };
-const setTimer = ms => { const f=fmt(ms); timerEl.textContent=f.base; const sm=document.createElement("small"); sm.textContent="."+f.tenth; timerEl.append(sm); };
+const ROUND = 20000, MIN_GAP = 35;
+const stageEl=$("stage"), countEl=$("count"), clockEl=$("clock"), bigEl=$("big"), barEl=$("bar"),
+      goBtn=$("go"), nickIn=$("nick");
+const RANKS=[[0,"מתחיל/ה"],[30,"מגרד/ת חובב/ת"],[60,"בטטת כורסה"],[90,"אצבעות ברזל"],[120,"אלוף/ת הספה"],[150,"מכונת גירוד"],[180,"אגדה"]];
+const rankFor = n => RANKS.filter(r=>n>=r[0]).pop()[1];
+const CHEERS=["אהההה","עוד!","ממש שם","איזה כיף","לא לעצור","גירוד מקצועי","הרגשה של מלך"];
 const ls = { get(k){try{return localStorage.getItem(k)}catch{return null}}, set(k,v){try{localStorage.setItem(k,v)}catch{}} };
-
+const cleanText = s => String(s??"").replace(/[\u0000-\u001f]/g,"").trim().slice(0,20);
+const nick = () => cleanText(nickIn.value) || "אלמוני/ת";
 nickIn.value = ls.get("nick") || "";
-let localBest = +(ls.get("best")||0);
+let localBest = +(ls.get("best2")||0);
 
-let state="lobby", t0=0, raf=0, lureTimer=0, tauntTimer=0, anchor=null, wake=null;
+/* ================= 3D scene ================= */
+let itch = 0;          // 0 = arm resting, 1 = scratching
+let lastScratch = -1e9;
+let scene3d = null;
+if (window.THREE) scene3d = buildScene(); else {
+  const f=document.createElement("div"); f.className="fallback"; f.textContent="לא הצלחנו לטעון את התלת-ממד, אבל אפשר עדיין ללחוץ ולשחק."; stageEl.append(f);
+}
+
+function buildScene(){
+  const T = THREE;
+  const renderer = new T.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1, 2));
+  stageEl.prepend(renderer.domElement);
+  const scene = new T.Scene();
+  scene.background = new T.Color(0x3b4f63);
+  scene.fog = new T.Fog(0x3b4f63, 7, 14);
+  const camera = new T.PerspectiveCamera(38, 4/3, .1, 50);
+  scene.add(new T.HemisphereLight(0xfff4e0, 0x404a58, .55));
+  const sun = new T.DirectionalLight(0xffffff, .55); sun.position.set(2.5,4,4); scene.add(sun);
+  const tv = new T.PointLight(0x7fb8ff, .6, 6); tv.position.set(0,1.4,3); scene.add(tv);
+
+  const M = c => new T.MeshToonMaterial({color:c});
+  const skin=M(0xd49a72), shirt=M(0xf2f2ee), shorts=M(0x2f6fb5), hair=M(0x3a2a1f), couch=M(0x1f5d5a), couch2=M(0x2b7a75),
+        black=M(0x1b1b1b), white=M(0xffffff), floor=M(0x8a6a4f), wall=M(0x56708a), sock=M(0xe0e0e0);
+  const add = (geo, mat, x, y, z, parent=scene) => { const m=new T.Mesh(geo,mat); m.position.set(x,y,z); parent.add(m); return m; };
+
+  // room
+  const fl = add(new T.PlaneGeometry(20,20), floor, 0,0,0); fl.rotation.x=-Math.PI/2;
+  add(new T.PlaneGeometry(20,8), wall, 0,4,-1.6);
+  const rug = add(new T.CircleGeometry(1.6,32), M(0xc9a24a), 0,.005,1.3); rug.rotation.x=-Math.PI/2;
+  // couch
+  add(new T.BoxGeometry(3,.5,1.2), couch, 0,.45,0);
+  add(new T.BoxGeometry(1.25,.18,1.05), couch2, -.66,.79,.05);
+  add(new T.BoxGeometry(1.25,.18,1.05), couch2, .66,.79,.05);
+  add(new T.BoxGeometry(3,1.25,.35), couch, 0,1.15,-.55);
+  add(new T.BoxGeometry(.35,.85,1.25), couch, -1.47,.68,0);
+  add(new T.BoxGeometry(.35,.85,1.25), couch, 1.47,.68,0);
+  add(new T.BoxGeometry(.12,.04,.32), black, 1.45,1.13,.25); // remote
+  // snack bowl
+  add(new T.CylinderGeometry(.22,.15,.14,20), M(0xd9534f), 1.0,.95,.25);
+
+  // character
+  const ch = new T.Group(); scene.add(ch);
+  const pelvis = add(new T.BoxGeometry(.82,.32,.62), shorts, 0,1.02,.02, ch);
+  [-1,1].forEach(s=>{
+    const short = add(new T.CylinderGeometry(.2,.2,.38,16), shorts, s*.22,1.0,.36, ch); short.rotation.x=Math.PI/2;
+    const thigh = add(new T.CylinderGeometry(.16,.17,.42,16), skin, s*.24,1.0,.68, ch); thigh.rotation.x=Math.PI/2;
+    add(new T.SphereGeometry(.16,16,12), skin, s*.24,1.0,.88, ch);
+    add(new T.CylinderGeometry(.13,.12,.82,16), skin, s*.24,.58,.9, ch);
+    add(new T.BoxGeometry(.24,.14,.38), sock, s*.24,.08,1.0, ch);
+  });
+  const torso = new T.Group(); torso.position.set(0,1.18,-.05); ch.add(torso);
+  add(new T.CylinderGeometry(.36,.46,.78,20), shirt, 0,.36,0, torso);
+  const belly = add(new T.SphereGeometry(.38,20,16), shirt, 0,.24,.1, torso); belly.scale.set(1,.8,1);
+  const neck = add(new T.CylinderGeometry(.12,.13,.16,12), skin, 0,.8,0, torso);
+  const head = new T.Group(); head.position.set(0,1.08,.02); torso.add(head);
+  add(new T.SphereGeometry(.33,24,18), skin, 0,0,0, head);
+  const hairCap = add(new T.SphereGeometry(.345,24,12,0,Math.PI*2,0,Math.PI*.42), hair, 0,.02,-.02, head); hairCap.rotation.x=-.25;
+  add(new T.SphereGeometry(.07,12,10), skin, 0,-.02,.33, head); // nose
+  [-1,1].forEach(s=>add(new T.SphereGeometry(.07,10,8), skin, s*.33,-.02,0, head)); // ears
+  const eyes=[], lids=[];
+  [-1,1].forEach(s=>{
+    add(new T.SphereGeometry(.075,14,10), white, s*.12,.07,.28, head);
+    eyes.push(add(new T.SphereGeometry(.03,10,8), black, s*.12,.07,.325, head));
+    const lid = add(new T.SphereGeometry(.082,14,10,0,Math.PI*2,0,Math.PI/2), skin, s*.12,.07,.28, head);
+    lids.push(lid);
+    const brow = add(new T.BoxGeometry(.12,.025,.03), hair, s*.12,.18,.31, head); brow.rotation.z = s*-.12;
+  });
+  const mouth = add(new T.TorusGeometry(.07,.015,8,16,Math.PI), M(0x8c3b2e), 0,-.14,.3, head);
+  mouth.rotation.z = Math.PI; // smile
+  // stubble
+  const stub = add(new T.SphereGeometry(.3,20,12,0,Math.PI*2,Math.PI*.6,Math.PI*.3), M(0xc9997a), 0,-.02,.05, head);
+
+  // arms with simple two-bone IK
+  const upLen=.5, loLen=.5, up=new T.Vector3(0,1,0);
+  function makeArm(){
+    const a={ u:add(new T.CylinderGeometry(.11,.1,1,12), shirt,0,0,0,ch),
+              l:add(new T.CylinderGeometry(.095,.085,1,12), skin,0,0,0,ch),
+              e:add(new T.SphereGeometry(.1,12,10), skin,0,0,0,ch),
+              h:add(new T.SphereGeometry(.12,14,10), skin,0,0,0,ch),
+              s:add(new T.SphereGeometry(.14,14,10), shirt,0,0,0,ch) };
+    a.h.scale.set(1,.8,1.1); return a;
+  }
+  function seg(mesh,a,b){ const d=b.clone().sub(a); const len=d.length(); mesh.position.copy(a).addScaledVector(d,.5);
+    mesh.scale.set(1,len,1); mesh.quaternion.setFromUnitVectors(up,d.normalize()); }
+  function solve(arm,S,Tg,pole){
+    const dv=Tg.clone().sub(S); let dist=dv.length(); const dir=dv.normalize();
+    dist=Math.min(dist, upLen+loLen-.001);
+    const a=(upLen*upLen-loLen*loLen+dist*dist)/(2*dist), h=Math.sqrt(Math.max(upLen*upLen-a*a,0));
+    const p=pole.clone().addScaledVector(dir,-pole.dot(dir)).normalize();
+    const E=S.clone().addScaledVector(dir,a).addScaledVector(p,h), H=S.clone().addScaledVector(dir,dist);
+    seg(arm.u,S,E); seg(arm.l,E,H); arm.e.position.copy(E); arm.h.position.copy(H); arm.s.position.copy(S);
+  }
+  const armR=makeArm(), armL=makeArm();
+  const shR=new T.Vector3(-.47,1.82,-.05), shL=new T.Vector3(.47,1.82,-.05);
+  const restR=new T.Vector3(-1.3,1.2,.15), restL=new T.Vector3(1.3,1.2,.15);
+  const lapR=new T.Vector3(-.04,1.1,.56);
+  const poleR=new T.Vector3(-1,-.3,-.6), poleL=new T.Vector3(1,-.3,-.6);
+  const tgt=new T.Vector3();
+
+  function resize(){
+    const w=stageEl.clientWidth, h=stageEl.clientHeight; if(!w||!h) return;
+    renderer.setSize(w,h,false); camera.aspect=w/h;
+    camera.fov = w/h < 1.1 ? 48 : 38; camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(stageEl); resize();
+
+  let blinkAt=2, prev=performance.now()/1000;
+  function frame(){
+    const now=performance.now()/1000, dt=Math.min(now-prev,.05); prev=now;
+    const want = (performance.now()-lastScratch) < 260 ? 1 : 0;
+    itch += (want-itch) * Math.min(1, dt*(want?18:6));
+    // right hand: rest -> lap, wiggle while scratching
+    const w = Math.sin(now*38) * .07 * itch;
+    tgt.copy(restR).lerp(lapR,itch); tgt.x += w; tgt.y += Math.abs(w)*.4;
+    solve(armR, shR, tgt, poleR);
+    solve(armL, shL, restL, poleL);
+    // body
+    const breath = Math.sin(now*1.6)*.015;
+    torso.scale.set(1,1+breath,1); belly.scale.set(1+breath*2,.8,1+breath*2);
+    torso.rotation.x = -.04*itch; head.rotation.x = -.22*itch + Math.sin(now*.7)*.03;
+    head.rotation.z = Math.sin(now*.5)*.05 + Math.sin(now*30)*.02*itch;
+    // eyes: half closed when idle, bliss-closed when scratching, blink sometimes
+    let lid = .55 + .45*itch;
+    if(now>blinkAt){ lid=1; if(now>blinkAt+.12) blinkAt=now+2+Math.random()*3; }
+    lids.forEach(l=>{ l.rotation.x = -Math.PI/2 + lid*Math.PI; });
+    mouth.scale.set(1+itch*.6, 1+itch*.9, 1);
+    // camera sway
+    camera.position.set(Math.sin(now*.25)*.45, 1.9, 5.6); camera.lookAt(0,1.05,.2);
+    tv.intensity = .5 + Math.sin(now*7)*.08 + Math.sin(now*2.3)*.06;
+    renderer.render(scene,camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  return {};
+}
+
+/* ================= game ================= */
+let state="lobby", count=0, tEnd=0, lastTap=0, countdownIv=0;
 let db=null, room=null, me=null, myScore=null;
 
-function cleanText(s){ return String(s??"").replace(/[\u0000-\u001f]/g,"").trim().slice(0,20); }
-function nick(){ return cleanText(nickIn.value) || "אלמוני/ת"; }
+function setCount(n){ countEl.firstChild.nodeValue = String(n); }
+function setClock(ms){ clockEl.textContent=(Math.max(0,ms)/1000).toFixed(1); barEl.style.transform=`scaleX(${Math.max(0,ms)/ROUND})`; }
 
-/* ---------- game loop ---------- */
+function scratch(e){
+  lastScratch = performance.now();
+  if(state!=="playing") return;
+  const t=performance.now(); if(t-lastTap<MIN_GAP) return; lastTap=t;
+  count++; setCount(count);
+  if(count%15===0) bigEl.textContent=CHEERS[Math.random()*CHEERS.length|0];
+  const r=stageEl.getBoundingClientRect(), p=document.createElement("div");
+  p.className="pop"; p.textContent="+1"; p.style.left=(e.clientX-r.left-12)+"px"; p.style.top=(e.clientY-r.top-20)+"px";
+  stageEl.append(p); setTimeout(()=>p.remove(),700);
+  room?.presence({count}).catch(()=>{});
+}
+stageEl.addEventListener("pointerdown",e=>{ if(state==="playing") e.preventDefault(); scratch(e); });
+
 function start(){
-  if(state!=="lobby" && state!=="out") return;
+  if(state==="countdown"||state==="playing") return;
   ls.set("nick", nickIn.value.trim());
-  state="count"; stage.className="stage"; controls.hidden=true; rules.hidden=true;
-  setTimer(0); rankEl.textContent=rankFor(0);
-  let n=3; statusEl.textContent=`הורידו ידיים… ${n}`;
-  const iv=setInterval(()=>{ n--; if(n>0){statusEl.textContent=`הורידו ידיים… ${n}`;return;}
-    clearInterval(iv); begin(); },1000);
+  state="countdown"; goBtn.disabled=true; count=0; setCount(0); setClock(ROUND);
+  let n=3; bigEl.textContent=String(n);
+  countdownIv=setInterval(()=>{ n--; if(n>0){bigEl.textContent=String(n);return;}
+    clearInterval(countdownIv); play(); },800);
 }
-function begin(){
-  state="idle"; t0=performance.now(); anchor=null;
-  document.body.classList.add("playing"); stage.classList.add("idle");
-  statusEl.textContent="מגרדים. אל תזוזו.";
-  arm();
-  room?.presence({nick:nick(), state:"idle"}).catch(()=>{});
-  room?.emit("start",{nick:nick()}).catch(()=>{});
-  navigator.wakeLock?.request("screen").then(w=>wake=w).catch(()=>{});
-  const tick=()=>{ const ms=performance.now()-t0; setTimer(ms); rankEl.textContent=rankFor(ms); raf=requestAnimationFrame(tick); };
-  tick(); scheduleLure(); tauntTimer=setInterval(()=>{statusEl.textContent=TAUNTS[Math.random()*TAUNTS.length|0]},7000);
+function play(){
+  state="playing"; bigEl.textContent="גרד!"; setTimeout(()=>{ if(state==="playing"&&count<15) bigEl.textContent=""; },700);
+  tEnd=performance.now()+ROUND;
+  room?.presence({nick:nick(), state:"playing", count:0}).catch(()=>{});
+  const tick=()=>{ if(state!=="playing") return; const left=tEnd-performance.now(); setClock(left);
+    if(left<=0) finish(); else requestAnimationFrame(tick); };
+  tick();
 }
-function scheduleLure(){
-  lureTimer=setTimeout(()=>{ if(state!=="idle")return;
-    const b=document.createElement("div"); b.className="lure"; b.textContent=LURES[Math.random()*LURES.length|0];
-    b.style.top=(10+Math.random()*60)+"%"; b.style.insetInlineStart=(5+Math.random()*55)+"%";
-    stage.append(b); setTimeout(()=>b.remove(),3500); scheduleLure(); }, 4000+Math.random()*6000);
+function finish(){
+  state="done"; setClock(0);
+  const pb = count > Math.max(localBest, myScore?.best||0);
+  bigEl.textContent = `${count} גירודים! ${rankFor(count)}` + (pb?" · שיא אישי 🏆":"");
+  if(pb){ localBest=count; ls.set("best2",String(count)); }
+  goBtn.disabled=false; goBtn.textContent="עוד סיבוב";
+  addFeed(nick(), count, true);
+  room?.presence({nick:nick(), state:"lobby", count}).catch(()=>{});
+  room?.emit("done",{nick:nick(), count}).catch(()=>{});
+  saveScore(count);
 }
-function fail(reason){
-  if(state!=="idle") return;
-  const ms=performance.now()-t0; state="out";
-  cancelAnimationFrame(raf); clearTimeout(lureTimer); clearInterval(tauntTimer); disarm();
-  wake?.release?.().catch(()=>{}); wake=null;
-  stage.querySelectorAll(".lure").forEach(x=>x.remove());
-  document.body.classList.remove("playing"); stage.className="stage out";
-  setTimer(ms); rankEl.textContent=rankFor(ms);
-  const pb = ms>Math.max(localBest, myScore?.best||0);
-  statusEl.textContent = `נפסלת! ${REASONS[reason]}.` + (pb?" אבל זה שיא אישי חדש 🏆":"");
-  goBtn.textContent="עוד סיבוב"; controls.hidden=false;
-  if(pb){ localBest=ms; ls.set("best",String(ms)); }
-  addFeed(nick(), ms, reason, true);
-  room?.presence({nick:nick(), state:"lobby"}).catch(()=>{});
-  room?.emit("out",{nick:nick(), ms:Math.round(ms), reason}).catch(()=>{});
-  saveScore(ms);
-  setTimeout(()=>goBtn.focus({preventScroll:true}),50);
-}
-
-/* ---------- the rules of doing nothing ---------- */
-const onMove=e=>{ if(!anchor){anchor=[e.clientX,e.clientY];return;}
-  if(Math.hypot(e.clientX-anchor[0],e.clientY-anchor[1])>6) fail("move"); };
-const onClick=()=>fail("click"), onKey=e=>{e.preventDefault();fail("key")}, onScroll=()=>fail("scroll");
-const onVis=()=>{ if(document.hidden) fail("leave"); }, onBlur=()=>fail("leave");
-function arm(){ addEventListener("pointermove",onMove,true); addEventListener("pointerdown",onClick,true);
-  addEventListener("touchstart",onClick,{capture:true,passive:true}); addEventListener("keydown",onKey,true);
-  addEventListener("wheel",onScroll,{capture:true,passive:true}); addEventListener("scroll",onScroll,true);
-  document.addEventListener("visibilitychange",onVis); addEventListener("blur",onBlur); }
-function disarm(){ removeEventListener("pointermove",onMove,true); removeEventListener("pointerdown",onClick,true);
-  removeEventListener("touchstart",onClick,true); removeEventListener("keydown",onKey,true);
-  removeEventListener("wheel",onScroll,true); removeEventListener("scroll",onScroll,true);
-  document.removeEventListener("visibilitychange",onVis); removeEventListener("blur",onBlur); }
-
 goBtn.addEventListener("click",start);
 nickIn.addEventListener("keydown",e=>{ if(e.key==="Enter") start(); });
 
-/* ---------- feed ---------- */
+/* ================= feed ================= */
 const feedEl=$("feed"), feed=[];
-function addFeed(name, ms, reason, mine){
-  feed.unshift({name:cleanText(name)||"מישהו", ms:+ms||0, reason:REASONS[reason]?reason:"move", mine});
+function addFeed(name, n, mine){
+  feed.unshift({name:cleanText(name)||"מישהו", n:Math.max(0,Math.floor(+n||0)), mine});
   feed.length=Math.min(feed.length,5); feedEl.hidden=false; feedEl.replaceChildren();
-  for(const f of feed){ const d=document.createElement("div"); const b=document.createElement("b");
-    b.textContent=f.mine?"את/ה":f.name; d.append(b, ` נפסל/ה אחרי ${fmt(f.ms).text} — ${REASONS[f.reason]}`); feedEl.append(d); }
+  for(const f of feed){ const d=document.createElement("div"), b=document.createElement("b");
+    b.textContent=f.mine?"את/ה":f.name; d.append(b, ` סיים/ה סיבוב עם ${f.n} גירודים`); feedEl.append(d); }
 }
 
-/* ---------- live couch (room) ---------- */
+/* ================= live couch ================= */
 const liveEl=$("live");
 function renderLive(peers){
   liveEl.replaceChildren();
   const people=peers.filter(p=>p.kind==="viewer");
   if(!people.length){ const li=document.createElement("li"); li.className="empty"; li.textContent="אין פה אף אחד. שלחו קישור!"; liveEl.append(li); return; }
-  const now=Date.now();
-  people.sort((a,b)=>(b.presence.state==="idle")-(a.presence.state==="idle"));
+  people.sort((a,b)=>(b.presence.state==="playing")-(a.presence.state==="playing"));
   for(const p of people){
-    const idle=p.presence.state==="idle";
+    const playing=p.presence.state==="playing";
     const li=document.createElement("li"); li.className="li"+(p.sameTab?" me":"");
-    const n=document.createElement("span"); n.className="n"; const dot=document.createElement("span"); dot.className="dot"+(idle?"":" lobby"); n.append(dot);
+    const n=document.createElement("span"); n.className="n"; const dot=document.createElement("span"); dot.className="dot"+(playing?"":" lobby"); n.append(dot);
     const who=document.createElement("span"); who.className="who"; who.textContent=cleanText(p.presence.nick)||"מישהו";
     if(p.sameTab){ const em=document.createElement("em"); em.textContent="(את/ה)"; who.append(em); }
     const t=document.createElement("span"); t.className="t";
-    t.textContent = idle ? fmt(p.sameTab&&state==="idle" ? performance.now()-t0 : now-p.updatedAt).text : "בהפסקה";
-    if(!idle) t.style.color="var(--muted)";
+    const c=Math.max(0,Math.floor(+p.presence.count||0));
+    t.textContent = playing ? `${c} 🔥` : "בהפסקה";
+    if(!playing) t.style.color="var(--muted)";
     li.append(n,who,t); liveEl.append(li);
   }
 }
 
-/* ---------- hall of fame (db) ---------- */
-const boardEl=$("board");
-let rows=[];
+/* ================= hall of fame ================= */
+const boardEl=$("board"); let rows=[];
 function renderBoard(){
   boardEl.replaceChildren();
-  if(!rows.length){ const li=document.createElement("li"); li.className="empty"; li.textContent="עדיין אין שיאים. היו הראשונים להתגרד."; boardEl.append(li); return; }
+  if(!rows.length){ const li=document.createElement("li"); li.className="empty"; li.textContent="עדיין אין שיאים. היו הראשונים."; boardEl.append(li); return; }
   rows.forEach((r,i)=>{
-    const li=document.createElement("li"); li.className="li"+(r.id===me?" me":"")+(i===0?" gold":"");
+    const li=document.createElement("li"); li.className="li"+(r.id===me?" me":"");
     const n=document.createElement("span"); n.className="n"; n.textContent=i===0?"👑":String(i+1);
     const who=document.createElement("span"); who.className="who"; who.textContent=cleanText(r.nick)||"אלמוני/ת";
     const em=document.createElement("em"); em.textContent=rankFor(r.best); who.append(em);
-    const t=document.createElement("span"); t.className="t"; t.textContent=fmt(r.best).text;
+    const t=document.createElement("span"); t.className="t"; t.textContent=String(Math.floor(r.best));
     li.append(n,who,t); boardEl.append(li);
   });
 }
 let saving=Promise.resolve();
-function saveScore(ms){
+function saveScore(n){
   if(!db||!me) return;
   saving = saving.then(async()=>{
-    const best=Math.round(Math.max(ms, myScore?.best||0));
-    const data={nick:nick(), best, last:Math.round(ms), runs:(myScore?.runs||0)+1, updatedAt:Date.now()};
-    try{ await db.doc("scores/"+me).set(data); myScore=data; }
-    catch(e){ $("note").textContent="לא הצלחנו לשמור את התוצאה בטבלה המשותפת."; }
+    const data={nick:nick(), best:Math.max(n, myScore?.best||0), last:n, runs:(myScore?.runs||0)+1, updatedAt:Date.now()};
+    try{ await db.doc("scratches/"+me).set(data); myScore=data; }
+    catch{ $("note").textContent="לא הצלחנו לשמור את התוצאה בטבלה המשותפת."; }
   });
 }
 
-/* ---------- connect ---------- */
+/* ================= connect ================= */
 (async()=>{
-  const claude=window.claude; if(!claude?.use){ boardEl.firstElementChild.textContent="הטבלה המשותפת זמינה רק כשפותחים את הקישור ב-Claude."; liveEl.firstElementChild.textContent="אין חיבור לחדר."; return; }
-  const [user, d, r] = await Promise.all([claude.use("user"), claude.use("db"), claude.use("room")]);
-  me = user ? await user.id().catch(()=>null) : null;
-  db = d; room = r;
-
+  const claude=window.claude;
+  if(!claude?.use){ boardEl.firstElementChild.textContent="הטבלה המשותפת עובדת רק כשפותחים את הקישור ב-Claude."; liveEl.firstElementChild.textContent="אין חיבור לחדר."; return; }
+  const [user,d,r]=await Promise.all([claude.use("user"),claude.use("db"),claude.use("room")]);
+  me = user ? await user.id().catch(()=>null) : null; db=d; room=r;
   if(room){
     room.presence({nick:nick(), state:"lobby"}).catch(()=>{});
-    nickIn.addEventListener("change",()=>{ if(state!=="idle") room.presence({nick:nick()}).catch(()=>{}); });
+    nickIn.addEventListener("change",()=>room.presence({nick:nick()}).catch(()=>{}));
     room.onPeers(ch=>renderLive(ch.peers));
-    setInterval(()=>renderLive(room.peers()),250);
-    room.on("out",m=>{ if(m.sameTab) return; addFeed(m.data?.nick, m.data?.ms, m.data?.reason, false); });
+    room.on("done",m=>{ if(!m.sameTab) addFeed(m.data?.nick, m.data?.count, false); });
   } else liveEl.firstElementChild.textContent="אין חיבור לחדר החי כרגע.";
-
   if(db){
     const timeout=setTimeout(()=>{ if(!rows.length) boardEl.firstElementChild.textContent="הטבלה עדיין לא נטענה. בדקו את החיבור."; },10000);
-    db.collection("scores").orderBy("best","desc").limit(50).onSnapshot(snap=>{
+    db.collection("scratches").orderBy("best","desc").limit(50).onSnapshot(snap=>{
       if(!snap.fromCache) clearTimeout(timeout);
-      rows=snap.docs.map(x=>({id:x.id, ...x.data()})).filter(x=>typeof x.best==="number");
+      rows=snap.docs.map(x=>({id:x.id,...x.data()})).filter(x=>typeof x.best==="number");
       const mine=rows.find(x=>x.id===me); if(mine) myScore=mine;
       renderBoard();
-    }, ()=>{ clearTimeout(timeout); boardEl.firstElementChild && (boardEl.firstElementChild.textContent="לא ניתן לטעון את הטבלה."); });
-  } else { boardEl.firstElementChild.textContent = "התחברו ל-claude.ai כדי להופיע בטבלה. השיא שלך: "+fmt(localBest).text; }
+    },()=>{ clearTimeout(timeout); boardEl.replaceChildren(); const li=document.createElement("li"); li.className="empty"; li.textContent="לא ניתן לטעון את הטבלה."; boardEl.append(li); });
+  } else boardEl.firstElementChild.textContent="התחברו ל-claude.ai כדי להופיע בטבלה. השיא שלך: "+localBest;
 })();
 })();
 </script>
