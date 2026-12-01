@@ -1,0 +1,288 @@
+<title>אליפות הגירוד</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Secular+One&family=Rubik:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: one couch-shaped stage (timer + button) on top, live couch + hall of fame below in two columns that stack on phones. */
+:root{
+  --bg:#eef1ec; --surface:#ffffff; --ink:#1d2a2b; --muted:#5d6b69;
+  --couch:#1f5d5a; --couch-2:#2b7a75; --cushion:#e8b64a; --danger:#c8413b; --line:#d5dbd4;
+  --display:"Secular One","Rubik",system-ui,sans-serif;
+  --body:"Rubik",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111819; --surface:#1a2425; --ink:#e7eeec; --muted:#93a3a0;
+  --couch:#2a7c77; --couch-2:#36958f; --cushion:#f0c25c; --danger:#ef6a62; --line:#2b3839; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111819; --surface:#1a2425; --ink:#e7eeec; --muted:#93a3a0;
+  --couch:#2a7c77; --couch-2:#36958f; --cushion:#f0c25c; --danger:#ef6a62; --line:#2b3839; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+body.playing{cursor:none;user-select:none;-webkit-user-select:none;overflow:hidden;touch-action:none}
+.wrap{max-width:980px;margin:0 auto;display:grid;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(28px,6vw,44px);margin:0;line-height:1.1;text-wrap:balance}
+.tag{color:var(--muted);font-size:15px;margin:0}
+
+/* the couch */
+.stage{position:relative;background:var(--couch);color:#f6f3ea;border-radius:28px 28px 14px 14px;
+  padding:28px 20px 34px;display:grid;gap:14px;justify-items:center;text-align:center;overflow:hidden}
+.stage::after{content:"";position:absolute;inset:auto 0 0 0;height:14px;background:var(--couch-2)}
+.status{font-family:var(--display);font-size:clamp(18px,4vw,24px);min-height:1.5em;margin:0;text-wrap:balance}
+.timer{font-family:var(--body);font-weight:900;font-variant-numeric:tabular-nums;font-size:clamp(56px,16vw,120px);
+  line-height:1;letter-spacing:-.02em;direction:ltr}
+.timer small{font-size:.4em;font-weight:500;opacity:.75}
+.rank{display:inline-block;background:var(--cushion);color:#2a2410;font-weight:700;border-radius:999px;padding:4px 14px;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+input#nick{font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:2px solid transparent;
+  background:#f6f3ea;color:#1d2a2b;width:min(260px,100%)}
+input#nick:focus-visible{outline:3px solid var(--cushion);outline-offset:2px}
+button{font:inherit;cursor:pointer}
+.go{font-family:var(--display);font-size:22px;background:var(--cushion);color:#2a2410;border:0;border-radius:16px;
+  padding:14px 30px;box-shadow:0 5px 0 #a87d1e;transition:transform .08s}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #a87d1e}
+.go:focus-visible{outline:3px solid #f6f3ea;outline-offset:3px}
+.go:disabled{opacity:.55;cursor:not-allowed}
+.rules{font-size:14px;opacity:.85;max-width:52ch;margin:0}
+.lure{position:absolute;z-index:5;background:var(--danger);color:#fff;border:0;border-radius:12px;padding:10px 16px;
+  font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3);pointer-events:none;animation:pop .25s ease-out}
+.lure.fly{left:auto}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.stage.out{background:var(--danger)}
+.stage.idle .timer{animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.82}}
+
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:720px){.cols{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}
+.panel h2{font-family:var(--display);font-weight:400;font-size:21px;margin:0 0 4px}
+.panel p.sub{margin:0 0 12px;color:var(--muted);font-size:14px}
+ol,ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.li{display:grid;grid-template-columns:2.2em 1fr auto;align-items:center;gap:8px;padding:8px 6px;border-radius:10px}
+.li:nth-child(odd){background:color-mix(in srgb,var(--line) 35%,transparent)}
+.li .n{color:var(--muted);font-variant-numeric:tabular-nums;font-weight:700;text-align:center}
+.li .who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.li .who em{font-style:normal;color:var(--muted);font-weight:400;font-size:13px;margin-inline-start:6px}
+.li .t{font-variant-numeric:tabular-nums;font-weight:700;direction:ltr}
+.li.me .who{color:var(--couch-2)}
+.li.gold .n{color:#b8860b}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--couch-2);display:inline-block;margin-inline-end:6px;animation:breathe 2s infinite}
+.dot.lobby{background:var(--line);animation:none}
+.empty{color:var(--muted);font-size:14px;padding:10px 6px}
+.feed{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:14px;color:var(--muted);display:grid;gap:4px}
+.feed b{color:var(--ink)}
+.note{font-size:13px;color:var(--muted);text-align:center;margin:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap" dir="rtl">
+  <header>
+    <h1>אליפות הגירוד 🛋️</h1>
+    <p class="tag">מי יחזיק הכי הרבה זמן בלי לעשות כלום?</p>
+  </header>
+
+  <section class="stage" id="stage" aria-live="polite">
+    <p class="status" id="status">שבו נוח. הניחו את הטלפון. אל תזוזו.</p>
+    <div class="timer" id="timer">0:00<small>.0</small></div>
+    <span class="rank" id="rank">מתחיל/ה</span>
+    <div class="row" id="controls">
+      <input id="nick" maxlength="20" placeholder="הכינוי שלך" autocomplete="off" aria-label="הכינוי שלך">
+      <button class="go" id="go">התחל לגרד</button>
+    </div>
+    <p class="rules" id="rules">אחרי הספירה לאחור: כל תזוזת עכבר, נגיעה, מקש, גלילה או יציאה מהלשונית = פסילה. יקפצו לכם פיתויים. אל תיפלו בפח.</p>
+  </section>
+
+  <div class="cols">
+    <section class="panel">
+      <h2>על הספה עכשיו</h2>
+      <p class="sub">מי מחובר כרגע ומי באמצע גירוד</p>
+      <ul id="live"><li class="empty">מתחבר לחדר…</li></ul>
+      <div class="feed" id="feed" hidden></div>
+    </section>
+    <section class="panel">
+      <h2>היכל התהילה</h2>
+      <p class="sub">השיא האישי של כל שחקן</p>
+      <ol id="board"><li class="empty">טוען את הטבלה…</li></ol>
+    </section>
+  </div>
+  <p class="note" id="note">שלחו את הקישור לחברים — כולם רואים את אותה טבלה בזמן אמת.</p>
+</div>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const stage=$("stage"), statusEl=$("status"), timerEl=$("timer"), rankEl=$("rank"),
+      goBtn=$("go"), nickIn=$("nick"), controls=$("controls"), rules=$("rules");
+
+const RANKS=[[0,"מתחיל/ה"],[10e3,"מגרד/ת חובב/ת"],[30e3,"בטטת כורסה"],[60e3,"מומחה/ית לכלום"],
+  [120e3,"אלוף/ת הספה"],[300e3,"נזיר/ת הגירוד"],[600e3,"אגדה חיה"],[1800e3,"פסל"]];
+const rankFor = ms => RANKS.filter(r=>ms>=r[0]).pop()[1];
+const LURES=["לחץ כאן ל-₪100","יש לך הודעה חדשה (1)","זבוב על המסך! 🪰","גרד כאן ↓","אמא מתקשרת 📞",
+  "בדוק מה קורה בקבוצה","ממש קצת, רק לגלול","הפתעה! לחץ","הפיצה הגיעה 🍕","נראה לך שאתה מסוגל?"];
+const TAUNTS=["הכי קשה זה לא לעשות כלום","נשימה עמוקה. בלי ידיים.","החברים שלך כבר התגרדו","אף אחד לא מסתכל… או שכן?",
+  "רק עוד קצת","שקט. מגרדים.","גירוד ברמה עולמית","אל תחשוב על העכבר"];
+const REASONS={move:"הזזת את העכבר",click:"נגעת",key:"לחצת על מקש",scroll:"גללת",leave:"ברחת מהלשונית"};
+
+const fmt = ms => { const s=Math.floor(ms/1000), h=Math.floor(s/3600), m=Math.floor(s/60)%60, sec=s%60;
+  const base = h ? `${h}:${String(m).padStart(2,"0")}:${String(sec).padStart(2,"0")}` : `${m}:${String(sec).padStart(2,"0")}`;
+  return {base, tenth:Math.floor(ms/100)%10, text:`${base}.${Math.floor(ms/100)%10}`}; };
+const setTimer = ms => { const f=fmt(ms); timerEl.textContent=f.base; const sm=document.createElement("small"); sm.textContent="."+f.tenth; timerEl.append(sm); };
+const ls = { get(k){try{return localStorage.getItem(k)}catch{return null}}, set(k,v){try{localStorage.setItem(k,v)}catch{}} };
+
+nickIn.value = ls.get("nick") || "";
+let localBest = +(ls.get("best")||0);
+
+let state="lobby", t0=0, raf=0, lureTimer=0, tauntTimer=0, anchor=null, wake=null;
+let db=null, room=null, me=null, myScore=null;
+
+function cleanText(s){ return String(s??"").replace(/[\u0000-\u001f]/g,"").trim().slice(0,20); }
+function nick(){ return cleanText(nickIn.value) || "אלמוני/ת"; }
+
+/* ---------- game loop ---------- */
+function start(){
+  if(state!=="lobby" && state!=="out") return;
+  ls.set("nick", nickIn.value.trim());
+  state="count"; stage.className="stage"; controls.hidden=true; rules.hidden=true;
+  setTimer(0); rankEl.textContent=rankFor(0);
+  let n=3; statusEl.textContent=`הורידו ידיים… ${n}`;
+  const iv=setInterval(()=>{ n--; if(n>0){statusEl.textContent=`הורידו ידיים… ${n}`;return;}
+    clearInterval(iv); begin(); },1000);
+}
+function begin(){
+  state="idle"; t0=performance.now(); anchor=null;
+  document.body.classList.add("playing"); stage.classList.add("idle");
+  statusEl.textContent="מגרדים. אל תזוזו.";
+  arm();
+  room?.presence({nick:nick(), state:"idle"}).catch(()=>{});
+  room?.emit("start",{nick:nick()}).catch(()=>{});
+  navigator.wakeLock?.request("screen").then(w=>wake=w).catch(()=>{});
+  const tick=()=>{ const ms=performance.now()-t0; setTimer(ms); rankEl.textContent=rankFor(ms); raf=requestAnimationFrame(tick); };
+  tick(); scheduleLure(); tauntTimer=setInterval(()=>{statusEl.textContent=TAUNTS[Math.random()*TAUNTS.length|0]},7000);
+}
+function scheduleLure(){
+  lureTimer=setTimeout(()=>{ if(state!=="idle")return;
+    const b=document.createElement("div"); b.className="lure"; b.textContent=LURES[Math.random()*LURES.length|0];
+    b.style.top=(10+Math.random()*60)+"%"; b.style.insetInlineStart=(5+Math.random()*55)+"%";
+    stage.append(b); setTimeout(()=>b.remove(),3500); scheduleLure(); }, 4000+Math.random()*6000);
+}
+function fail(reason){
+  if(state!=="idle") return;
+  const ms=performance.now()-t0; state="out";
+  cancelAnimationFrame(raf); clearTimeout(lureTimer); clearInterval(tauntTimer); disarm();
+  wake?.release?.().catch(()=>{}); wake=null;
+  stage.querySelectorAll(".lure").forEach(x=>x.remove());
+  document.body.classList.remove("playing"); stage.className="stage out";
+  setTimer(ms); rankEl.textContent=rankFor(ms);
+  const pb = ms>Math.max(localBest, myScore?.best||0);
+  statusEl.textContent = `נפסלת! ${REASONS[reason]}.` + (pb?" אבל זה שיא אישי חדש 🏆":"");
+  goBtn.textContent="עוד סיבוב"; controls.hidden=false;
+  if(pb){ localBest=ms; ls.set("best",String(ms)); }
+  addFeed(nick(), ms, reason, true);
+  room?.presence({nick:nick(), state:"lobby"}).catch(()=>{});
+  room?.emit("out",{nick:nick(), ms:Math.round(ms), reason}).catch(()=>{});
+  saveScore(ms);
+  setTimeout(()=>goBtn.focus({preventScroll:true}),50);
+}
+
+/* ---------- the rules of doing nothing ---------- */
+const onMove=e=>{ if(!anchor){anchor=[e.clientX,e.clientY];return;}
+  if(Math.hypot(e.clientX-anchor[0],e.clientY-anchor[1])>6) fail("move"); };
+const onClick=()=>fail("click"), onKey=e=>{e.preventDefault();fail("key")}, onScroll=()=>fail("scroll");
+const onVis=()=>{ if(document.hidden) fail("leave"); }, onBlur=()=>fail("leave");
+function arm(){ addEventListener("pointermove",onMove,true); addEventListener("pointerdown",onClick,true);
+  addEventListener("touchstart",onClick,{capture:true,passive:true}); addEventListener("keydown",onKey,true);
+  addEventListener("wheel",onScroll,{capture:true,passive:true}); addEventListener("scroll",onScroll,true);
+  document.addEventListener("visibilitychange",onVis); addEventListener("blur",onBlur); }
+function disarm(){ removeEventListener("pointermove",onMove,true); removeEventListener("pointerdown",onClick,true);
+  removeEventListener("touchstart",onClick,true); removeEventListener("keydown",onKey,true);
+  removeEventListener("wheel",onScroll,true); removeEventListener("scroll",onScroll,true);
+  document.removeEventListener("visibilitychange",onVis); removeEventListener("blur",onBlur); }
+
+goBtn.addEventListener("click",start);
+nickIn.addEventListener("keydown",e=>{ if(e.key==="Enter") start(); });
+
+/* ---------- feed ---------- */
+const feedEl=$("feed"), feed=[];
+function addFeed(name, ms, reason, mine){
+  feed.unshift({name:cleanText(name)||"מישהו", ms:+ms||0, reason:REASONS[reason]?reason:"move", mine});
+  feed.length=Math.min(feed.length,5); feedEl.hidden=false; feedEl.replaceChildren();
+  for(const f of feed){ const d=document.createElement("div"); const b=document.createElement("b");
+    b.textContent=f.mine?"את/ה":f.name; d.append(b, ` נפסל/ה אחרי ${fmt(f.ms).text} — ${REASONS[f.reason]}`); feedEl.append(d); }
+}
+
+/* ---------- live couch (room) ---------- */
+const liveEl=$("live");
+function renderLive(peers){
+  liveEl.replaceChildren();
+  const people=peers.filter(p=>p.kind==="viewer");
+  if(!people.length){ const li=document.createElement("li"); li.className="empty"; li.textContent="אין פה אף אחד. שלחו קישור!"; liveEl.append(li); return; }
+  const now=Date.now();
+  people.sort((a,b)=>(b.presence.state==="idle")-(a.presence.state==="idle"));
+  for(const p of people){
+    const idle=p.presence.state==="idle";
+    const li=document.createElement("li"); li.className="li"+(p.sameTab?" me":"");
+    const n=document.createElement("span"); n.className="n"; const dot=document.createElement("span"); dot.className="dot"+(idle?"":" lobby"); n.append(dot);
+    const who=document.createElement("span"); who.className="who"; who.textContent=cleanText(p.presence.nick)||"מישהו";
+    if(p.sameTab){ const em=document.createElement("em"); em.textContent="(את/ה)"; who.append(em); }
+    const t=document.createElement("span"); t.className="t";
+    t.textContent = idle ? fmt(p.sameTab&&state==="idle" ? performance.now()-t0 : now-p.updatedAt).text : "בהפסקה";
+    if(!idle) t.style.color="var(--muted)";
+    li.append(n,who,t); liveEl.append(li);
+  }
+}
+
+/* ---------- hall of fame (db) ---------- */
+const boardEl=$("board");
+let rows=[];
+function renderBoard(){
+  boardEl.replaceChildren();
+  if(!rows.length){ const li=document.createElement("li"); li.className="empty"; li.textContent="עדיין אין שיאים. היו הראשונים להתגרד."; boardEl.append(li); return; }
+  rows.forEach((r,i)=>{
+    const li=document.createElement("li"); li.className="li"+(r.id===me?" me":"")+(i===0?" gold":"");
+    const n=document.createElement("span"); n.className="n"; n.textContent=i===0?"👑":String(i+1);
+    const who=document.createElement("span"); who.className="who"; who.textContent=cleanText(r.nick)||"אלמוני/ת";
+    const em=document.createElement("em"); em.textContent=rankFor(r.best); who.append(em);
+    const t=document.createElement("span"); t.className="t"; t.textContent=fmt(r.best).text;
+    li.append(n,who,t); boardEl.append(li);
+  });
+}
+let saving=Promise.resolve();
+function saveScore(ms){
+  if(!db||!me) return;
+  saving = saving.then(async()=>{
+    const best=Math.round(Math.max(ms, myScore?.best||0));
+    const data={nick:nick(), best, last:Math.round(ms), runs:(myScore?.runs||0)+1, updatedAt:Date.now()};
+    try{ await db.doc("scores/"+me).set(data); myScore=data; }
+    catch(e){ $("note").textContent="לא הצלחנו לשמור את התוצאה בטבלה המשותפת."; }
+  });
+}
+
+/* ---------- connect ---------- */
+(async()=>{
+  const claude=window.claude; if(!claude?.use){ boardEl.firstElementChild.textContent="הטבלה המשותפת זמינה רק כשפותחים את הקישור ב-Claude."; liveEl.firstElementChild.textContent="אין חיבור לחדר."; return; }
+  const [user, d, r] = await Promise.all([claude.use("user"), claude.use("db"), claude.use("room")]);
+  me = user ? await user.id().catch(()=>null) : null;
+  db = d; room = r;
+
+  if(room){
+    room.presence({nick:nick(), state:"lobby"}).catch(()=>{});
+    nickIn.addEventListener("change",()=>{ if(state!=="idle") room.presence({nick:nick()}).catch(()=>{}); });
+    room.onPeers(ch=>renderLive(ch.peers));
+    setInterval(()=>renderLive(room.peers()),250);
+    room.on("out",m=>{ if(m.sameTab) return; addFeed(m.data?.nick, m.data?.ms, m.data?.reason, false); });
+  } else liveEl.firstElementChild.textContent="אין חיבור לחדר החי כרגע.";
+
+  if(db){
+    const timeout=setTimeout(()=>{ if(!rows.length) boardEl.firstElementChild.textContent="הטבלה עדיין לא נטענה. בדקו את החיבור."; },10000);
+    db.collection("scores").orderBy("best","desc").limit(50).onSnapshot(snap=>{
+      if(!snap.fromCache) clearTimeout(timeout);
+      rows=snap.docs.map(x=>({id:x.id, ...x.data()})).filter(x=>typeof x.best==="number");
+      const mine=rows.find(x=>x.id===me); if(mine) myScore=mine;
+      renderBoard();
+    }, ()=>{ clearTimeout(timeout); boardEl.firstElementChild && (boardEl.firstElementChild.textContent="לא ניתן לטעון את הטבלה."); });
+  } else { boardEl.firstElementChild.textContent = "התחברו ל-claude.ai כדי להופיע בטבלה. השיא שלך: "+fmt(localBest).text; }
+})();
+})();
+</script>
